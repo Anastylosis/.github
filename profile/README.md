@@ -21,7 +21,7 @@ file you already have.
 | [**MoanSubs**](https://github.com/Anastylosis/MoanSubs) | **Subtitles someone else already made.** A subtitle database keyed by video fingerprint, so a track reaches your copy even though your file is a different encode under a different name. Self-host the server and its Stash plugin, or point them at the public node on [moansubs.org](https://moansubs.org). |
 | [**MoanDrop**](https://github.com/Anastylosis/MoanDrop) | **The same subtitles, with no Stash in the picture.** Drop a video on the window, or use the CLI, and the subtitle lands next to the file as a sidecar that Plex, Jellyfin, Kodi and VLC all pick up unprompted. |
 | [**Scriptorium**](https://github.com/Anastylosis/Scriptorium) | **Subtitles that don't exist yet.** faster-whisper transcribes, Ollama translates, both on your own hardware. Point it at a folder and leave it alone, or let it take requests from Stash tags. |
-| [**MSD**](https://github.com/Anastylosis/MSD) | **The material.** Resolves album, folder, and creator URLs into files and fetches them concurrently, with resume. |
+| [**Spolia**](https://github.com/Anastylosis/Spolia) | **The material.** Downloads whole albums and archives creator pages from many sites at once, with resume, or only the videos your Stash, Cove or folder does not have yet. Formerly MSD. |
 
 ## Start here
 
