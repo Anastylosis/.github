@@ -504,7 +504,20 @@ jobs:
               echo "::error::fuzz target $target not found in $pkg"
               exit 1
             fi
-            go test "$pkg" -run '^$' -fuzz "^${target}\$" -fuzztime "$FUZZ_TIME"
+            # Go sometimes reports its own time budget running out as a failure:
+            # "context deadline exceeded" with no failing input. Retry that
+            # case alone, twice; a real finding always names an input.
+            for attempt in 1 2 3; do
+              rc=0
+              go test "$pkg" -run '^$' -fuzz "^${target}\$" -fuzztime "$FUZZ_TIME" 2>&1 | tee "$RUNNER_TEMP/fuzz.log" || rc=$?
+              [ "$rc" -ne 0 ] || break
+              if [ "$attempt" -eq 3 ] ||
+                ! grep -qx '    context deadline exceeded' "$RUNNER_TEMP/fuzz.log" ||
+                grep -qE 'Failing input written to|seed corpus entry' "$RUNNER_TEMP/fuzz.log"; then
+                exit "$rc"
+              fi
+              echo "::notice::$target hit the fuzzer's own deadline; retrying"
+            done
             echo "::endgroup::"
           done <<< "$FUZZ_TARGETS"
 
