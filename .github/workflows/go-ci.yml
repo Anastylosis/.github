@@ -188,6 +188,16 @@ on:
            {"goos":"darwin","goarch":"arm64"},
            {"goos":"windows","goarch":"amd64"}]
 
+      vulncheck-fail:
+        description: >-
+          Fail the vulncheck job when the code calls a known-vulnerable
+          function, standard library included. For applications, whose binaries
+          ship the Go version go.mod names. Leave it off for a library: its go
+          line is only a minimum, and the importer picks the real toolchain.
+        required: false
+        type: boolean
+        default: false
+
       # --- Tool pins ----------------------------------------------------
       gotestsum-version:
         description: 'Pinned so a silent change to its JUnit output cannot break the upload.'
@@ -785,14 +795,11 @@ jobs:
             go test -count=1 $PACKAGES
           fi
 
-  # Vulncheck is intentionally informational and is NOT gated on release.
-  # The Go vulnerability database reports findings for older Go *toolchains*
-  # as well as third-party deps, so a "fail on any finding" policy would
-  # require bumping go.mod on every new Go point release to keep the pipeline
-  # green. We prefer to see findings as warnings and decide deliberately when
-  # to upgrade — see each repo's CONTRIBUTING.md → "CI security checks".
+  # Informational unless vulncheck-fail is set, and never gated on release. The
+  # vulnerability database covers the Go toolchain as well as dependencies, so
+  # failing by default would turn every repo red on each Go point release.
   vulncheck:
-    name: Vulncheck (informational)
+    name: ${{ inputs.vulncheck-fail && 'Vulncheck' || 'Vulncheck (informational)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -816,17 +823,41 @@ jobs:
         run: go install golang.org/x/vuln/cmd/govulncheck@${{ inputs.govulncheck-version }}
 
       - name: Run govulncheck
-        # Exit code 3 means findings, which stay informational. Any other
-        # failure means nothing was scanned, so it fails the job.
+        # Exit code 3 means findings. Any other failure means nothing was
+        # scanned, so it always fails the job.
+        env:
+          FAIL_ON_FINDINGS: ${{ inputs.vulncheck-fail }}
         run: |
+          report="$RUNNER_TEMP/govulncheck.txt"
           rc=0
-          govulncheck ./... || rc=$?
-          if [ "$rc" -eq 3 ]; then
-            echo "::warning::govulncheck found vulnerabilities (see above)"
-          elif [ "$rc" -ne 0 ]; then
+          govulncheck ./... > "$report" || rc=$?
+          cat "$report"
+          if [ "$rc" -eq 0 ]; then
+            echo "**Vulncheck:** no known vulnerabilities reached." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          elif [ "$rc" -ne 3 ]; then
             echo "::error::govulncheck could not complete the scan (exit $rc)"
             exit "$rc"
           fi
+
+          count=$(grep -c '^Vulnerability #' "$report" || true)
+          {
+            echo "## Vulncheck: $count known vulnerabilities reached"
+            echo ""
+            echo "| Vulnerability | Found in | Fixed in |"
+            echo "|---|---|---|"
+            awk '/^Vulnerability #/ { id = $3 }
+                 $1 == "Found" { found = $3 }
+                 $1 == "Fixed" { printf "| [%s](https://pkg.go.dev/vuln/%s) | `%s` | `%s` |\n", id, id, found, $3 }' "$report"
+            echo ""
+            echo "A standard library entry (\`…@go1.x\`) is fixed by raising the Go version in go.mod."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$FAIL_ON_FINDINGS" = "true" ]; then
+            echo "::error::govulncheck found $count vulnerabilities (see the run summary)"
+            exit 1
+          fi
+          echo "::warning::govulncheck found $count vulnerabilities (see the run summary)"
 
   cross-build:
     name: Cross-build (${{ matrix.goos }}/${{ matrix.goarch }})
