@@ -36,3 +36,7 @@ jobs:
       codecov: false
       offline-isolation: true
       platform-tests: true
+      check-tidy: true
+      # Lists exported API changes since the last tag. "fail" blocks a breaking
+      # change once the library has released v1.
+      api-compat: fail

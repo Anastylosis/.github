@@ -33,3 +33,7 @@ jobs:
       offline-isolation: true
       check-aur-srcinfo: true
       check-dockerfile-go-version: true
+      check-tidy: true
+      check-homebrew-formula: true
+      # An application ships the Go version go.mod names, so findings block.
+      vulncheck-fail: true

@@ -203,6 +203,15 @@ on:
            {"goos":"darwin","goarch":"arm64"},
            {"goos":"windows","goarch":"amd64"}]
 
+      api-compat:
+        description: >-
+          Compare a library's exported API with its latest release tag and list
+          the differences in the run summary. "report" never fails; "fail"
+          fails on an incompatible change once the module has released v1 (a
+          v0 release promises nothing, so it is only reported). Empty skips it.
+        required: false
+        type: string
+        default: ''
       vulncheck-fail:
         description: >-
           Fail the vulncheck job when the code calls a known-vulnerable
@@ -227,6 +236,12 @@ on:
         required: false
         type: string
         default: 'v1.3.0'
+
+      apidiff-version:
+        description: 'golang.org/x/exp has no tags, so this is a pseudo-version.'
+        required: false
+        type: string
+        default: 'v0.0.0-20261218190411-d2ce13eaf1d9'
 
 permissions:
   contents: read
@@ -861,6 +876,80 @@ jobs:
             # shellcheck disable=SC2086 # a space-separated package list
             go test -count=1 $PACKAGES
           fi
+
+  api-compat:
+    name: API compatibility
+    if: inputs.api-compat != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # Tags, to find the last release.
+          fetch-depth: 0
+
+      - name: Install apt packages
+        if: inputs.apt-packages != ''
+        env:
+          APT_PACKAGES: ${{ inputs.apt-packages }}
+        run: |
+          sudo apt-get update -qq
+          # shellcheck disable=SC2086
+          sudo apt-get install -y --no-install-recommends $APT_PACKAGES
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Compare with the last release
+        env:
+          MODE: ${{ inputs.api-compat }}
+          APIDIFF_VERSION: ${{ inputs.apidiff-version }}
+        run: |
+          case "$MODE" in
+            report|fail) ;;
+            *) echo "::error::api-compat must be 'report' or 'fail', got '$MODE'"; exit 1 ;;
+          esac
+          base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.*.*' --exclude '*-*' 2>/dev/null || true)
+          if [ -z "$base" ]; then
+            echo "::notice::no release tag to compare the API with"
+            exit 0
+          fi
+          old="$RUNNER_TEMP/api-old"
+          git worktree add -q --detach "$old" "$base"
+          module=$(go list -m)
+          if [ "$(cd "$old" && go list -m)" != "$module" ]; then
+            echo "::notice::module path changed since $base; a new major version starts a new API"
+            exit 0
+          fi
+
+          go install "golang.org/x/exp/cmd/apidiff@${APIDIFF_VERSION}"
+          apidiff="$(go env GOPATH)/bin/apidiff"
+          (cd "$old" && "$apidiff" -m -w "$RUNNER_TEMP/old.api" "$module")
+          "$apidiff" -m -w "$RUNNER_TEMP/new.api" "$module"
+          "$apidiff" -m "$RUNNER_TEMP/old.api" "$RUNNER_TEMP/new.api" > "$RUNNER_TEMP/api.txt"
+          "$apidiff" -m -incompatible "$RUNNER_TEMP/old.api" "$RUNNER_TEMP/new.api" > "$RUNNER_TEMP/broken.txt"
+
+          cat "$RUNNER_TEMP/api.txt"
+          {
+            echo "## API changes since $base"
+            echo ""
+            if [ -s "$RUNNER_TEMP/api.txt" ]; then
+              echo '```'
+              cat "$RUNNER_TEMP/api.txt"
+              echo '```'
+            else
+              echo "None."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          [ -s "$RUNNER_TEMP/broken.txt" ] || exit 0
+          if [ "$MODE" = "fail" ] && [[ "$base" != v0.* ]]; then
+            echo "::error::incompatible API changes since $base (see the run summary)"
+            exit 1
+          fi
+          echo "::warning::incompatible API changes since $base (see the run summary)"
 
   # Informational unless vulncheck-fail is set, and never gated on release. The
   # vulnerability database covers the Go toolchain as well as dependencies, so
