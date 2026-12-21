@@ -29,10 +29,10 @@ on:
         type: string
         default: '.'
       tofu-version:
-        description: 'Pinned like every other tool here; Dependabot proposes bumps.'
+        description: 'Pinned. Dependabot does not see input defaults: bump by hand, together with tofu-apply.yml.'
         required: false
         type: string
-        default: '1.12.5'
+        default: '1.12.6'
 
 permissions:
   contents: read
