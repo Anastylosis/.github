@@ -28,6 +28,7 @@ jobs:
   review:
     name: Review dependency changes
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       # Required by comment-summary-in-pr. Without it the action cannot post

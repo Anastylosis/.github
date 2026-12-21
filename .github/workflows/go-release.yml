@@ -249,6 +249,7 @@ jobs:
   build:
     name: Test and build binaries
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -476,6 +477,7 @@ jobs:
     name: Plan native build matrix
     if: inputs.artifacts && inputs.native-artifacts
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -520,6 +522,7 @@ jobs:
     needs: native-plan
     if: inputs.artifacts && inputs.native-artifacts
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.native-plan.outputs.matrix) }}
@@ -670,6 +673,7 @@ jobs:
   release:
     name: Publish GitHub release
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [build, build-native]
     # native-plan/build-native are skipped outright when native-artifacts is
     # false (the default) — a skipped need otherwise cascades to skip this
@@ -922,6 +926,7 @@ jobs:
   aur:
     name: Publish to AUR
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # needs.release.result, not the implicit success(): build-native is skipped
     # for non-cgo callers, and a skipped ancestor would skip this job too.
     if: ${{ !cancelled() && needs.release.result == 'success' && inputs.aur && !contains(github.ref_name, '-') }}
@@ -977,6 +982,7 @@ jobs:
   homebrew:
     name: Publish to Homebrew tap
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # needs.release.result, not the implicit success(): build-native is skipped
     # for non-cgo callers, and a skipped ancestor would skip this job too.
     if: ${{ !cancelled() && needs.release.result == 'success' && inputs.homebrew && !contains(github.ref_name, '-') }}

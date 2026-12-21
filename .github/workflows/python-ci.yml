@@ -91,6 +91,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       # Codecov authenticates via OIDC rather than a stored token.
@@ -142,6 +143,7 @@ jobs:
     name: Offline test isolation
     if: inputs.offline-isolation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -175,6 +177,7 @@ jobs:
     name: Audit dependencies
     if: inputs.audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
 

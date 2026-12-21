@@ -59,6 +59,14 @@ Three things that bite:
   with `codecov: false`, because the test job declares it unconditionally for
   Codecov's OIDC auth. Copy the blocks from `docs/callers/` verbatim.
 
+## Timeouts
+
+Every job sets `timeout-minutes`, so a hang fails in minutes instead of holding
+a runner for GitHub's default six hours. The limits are at least three times the
+longest run seen across the org (December 2026); most jobs get 30 minutes. A
+caller cannot override them, so raise the number here if a suite outgrows it.
+Time spent waiting for a release approval does not count.
+
 ## Action pinning policy
 
 Actions are pinned to **exact versions**, not moving major tags. A major tag
