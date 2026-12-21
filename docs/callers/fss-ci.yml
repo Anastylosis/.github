@@ -31,6 +31,8 @@ jobs:
       # and ListScenes across every registered scraper; without -coverpkg those
       # ~1400 exercised statements read as uncovered (80.6% vs 83.8%).
       coverpkg: true
+      # Four runners split the ~6.5 min test step; a run takes ~4 min, not ~10.
+      test-shards: 4
       # flock_windows.go makes the process lock a no-op on Windows,
       # output.atomicWriteFile relies on rename-over-existing semantics that
       # differ there, and the 250-byte Slugify cap is reasoned from POSIX.
@@ -44,11 +46,16 @@ jobs:
       # go.mod's go line (the minimum for importers) is older than its
       # toolchain line (what fss builds with); prove the minimum still builds.
       min-go: true
+      # golangci-lint refuses a module whose toolchain is newer than the Go it
+      # was built with; v2.11.4 is Go 1.26.
+      golangci-lint-version: v2.15.0
       min-go-test-packages: ./scrapers/all/... ./scraper/... ./models/... ./match/... ./output/... ./parseutil/... ./nfo/... ./identify/...
       fuzz-targets: |
         ./match/... FuzzNormalize
         ./parseutil/... FuzzParseDurationColon
         ./parseutil/... FuzzParseDurationISO
         ./output/... FuzzSlugify
+        ./output/... FuzzCanonicalStudioURLIdempotent
         ./output/... FuzzWriteCSVNeverEmitsAFormula
         ./nfo/... FuzzMarshalProducesWellFormedXML
+        ./cmd/... FuzzWriteCompareCSVNeverEmitsAFormula

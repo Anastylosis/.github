@@ -37,5 +37,3 @@ jobs:
 # credentials rather than moansubs/moansubs/moansubs_test. internal/store's
 # tests read DATABASE_URL and skip when unset, so nothing needs to change —
 # but do not hardcode the old credentials anywhere new.
-#
-# TODO once internal/subs lands: add fuzz-targets for the SRT/VTT parser.

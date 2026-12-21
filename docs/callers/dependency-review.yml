@@ -1,0 +1,19 @@
+# Flags a pull request that introduces a dependency with a known advisory.
+# Worth having everywhere that takes pull requests: it does nothing on a solo
+# push-to-master repo, and is there so the first outside contribution is
+# checked on arrival.
+
+name: Dependency review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    uses: Anastylosis/.github/.github/workflows/dependency-review.yml@v1
+    permissions:
+      contents: read
+      pull-requests: write

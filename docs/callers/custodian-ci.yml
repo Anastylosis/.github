@@ -27,15 +27,9 @@ jobs:
     with:
       binary-name: custodian
       main-package: ./cmd/custodian
-
-# What Custodian gains by adopting: gotestsum + JUnit + Codecov upload, the
-# coverage step summary, and a cross-build matrix — none of which its hand-
-# written ci.yml had. It keeps the exact action pinning it already insisted
-# on, which is now the shared policy.
-#
-# Custodian has no Dockerfile, so check-dockerfile-go-version stays off and
-# there is no docker workflow to adopt.
-#
-# Its internal/stash/integration_test.go carries no build tag, so it runs in
-# the normal suite. If that ever starts hitting a live Stash, gate it behind
-# //go:build integration and flip vet-integration-tag on.
+      # Its Stash tests are gated on environment variables rather than a build
+      # tag, so vet-integration-tag has nothing to check and stays off.
+      platform-tests: true
+      offline-isolation: true
+      check-aur-srcinfo: true
+      check-dockerfile-go-version: true

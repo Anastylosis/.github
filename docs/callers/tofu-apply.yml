@@ -1,11 +1,11 @@
 # Caller for tofu-apply.yml — belongs in Anastylosis/infra/.github/workflows/.
 #
-# Plans on every pull request, applies on merge to the default branch.
+# Plans on every push and pull request, applies on manual dispatch.
 #
 # BEFORE THIS WORKS, three things must exist. Each fails loudly except the
 # last, which fails silently — check it by hand.
 #
-#   1. Two repository secrets on Anastylosis/infra. There is deliberately no
+#   1. Four repository secrets on Anastylosis/infra. There is deliberately no
 #      encryption passphrase — see the header of tofu-apply.yml for what the
 #      state actually contains and why encrypting it buys nothing here.
 #
@@ -16,11 +16,13 @@
 #                            already exists and is scoped to the github-org
 #                            workspace only.
 #
-#        GH_ADMIN_TOKEN      a token the github provider authenticates with.
-#                            Needs admin:org, repo, workflow, delete_repo.
-#                            A fine-grained PAT or a GitHub App installation
-#                            token; NOT the automatic per-job GITHUB_TOKEN,
-#                            which cannot administer an organisation.
+#        GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PEM
+#                            the GitHub App the github provider authenticates
+#                            as. Each run exchanges the key for a 1-hour
+#                            token. NOT the automatic per-job GITHUB_TOKEN,
+#                            which cannot administer an organisation. Without
+#                            an App, pass gh-admin-token instead; the header
+#                            of tofu-apply.yml compares the two.
 #
 #   2. Nothing else. There is deliberately NO environment.
 #
@@ -67,4 +69,6 @@ jobs:
       # apply-environment: tofu-apply
     secrets:
       scalr-token: ${{ secrets.SCALR_TOKEN }}
-      gh-admin-token: ${{ secrets.GH_ADMIN_TOKEN }}
+      gh-app-id: ${{ secrets.GH_APP_ID }}
+      gh-app-installation-id: ${{ secrets.GH_APP_INSTALLATION_ID }}
+      gh-app-pem: ${{ secrets.GH_APP_PEM }}

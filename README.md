@@ -13,6 +13,7 @@ factored out so a change lands once.
 | Workflow | Replaces | Notes |
 |---|---|---|
 | `tofu-ci.yml` | an OpenTofu/Terraform repo's `ci.yml` | `fmt -check` and `validate`; deliberately no `plan` |
+| `tofu-apply.yml` | applying an OpenTofu config from a workstation | for the repo that owns the state: plan on every push and pull request, apply on manual dispatch |
 | `python-ci.yml` | a Python repo's `ci.yml` | lint · test · informational pip-audit, plus opt-in offline isolation |
 | `go-ci.yml` | a repo's `ci.yml` | test · lint · vulncheck · cross-build, plus opt-in platform, offline-isolation and fuzz jobs; `test-shards` splits the test job across parallel runners |
 | `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR and Homebrew; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
@@ -63,6 +64,12 @@ Three things that bite:
 Actions are pinned to **exact versions**, not moving major tags. A major tag
 like `@v7` advances whenever `v7.x` ships, so an unrelated commit can turn CI
 red — which is how one repo's linter silently moved from v1 to v2.
+
+GitHub's own `actions/*` are pinned to a version tag; everything else to a
+commit SHA with the version in a comment, because a third party's tag can be
+moved. Dependabot updates both. It does not see tool versions held in input
+defaults (golangci-lint, govulncheck, nfpm, OpenTofu, the Stash image) or
+actionlint in `self-check.yml`; bump those by hand.
 
 The reason to avoid exact pinning is normally that it means one Dependabot PR
 per repo per bump. Centralising here makes it one PR total, so the policy costs
@@ -140,6 +147,7 @@ token, no secrets.
 | `go-version-file` | `go.mod` | Empty skips `setup-go`, for a non-Go test command |
 | `stash-image` | `stashapp/stash:v0.31.1` | Pinned |
 | `stash-port` | `9999` | Published straight through to the container |
+| `library-writable` | `false` | Mounts the fixture library read-write, for tests that move or delete files |
 | `harness-ref` | `v1` | Ref this repo's `scripts/stash-*.sh` are taken from |
 
 What the fixtures give the tests: **three scenes**, one of them a single scene

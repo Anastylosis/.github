@@ -18,8 +18,8 @@ Not "tests pass" — which tests, and what would have failed before this change?
 For a parser or scraper fix, name the fixture you added.
 -->
 
-- [ ] `make test` passes locally
-- [ ] `make lint` passes locally
+- [ ] Tests pass locally (`make test`, or `go test -race ./...`)
+- [ ] Lint passes locally (`make lint`, or `golangci-lint run`)
 - [ ] Added a test that fails without this change (or explained why not below)
 - [ ] No unit test added that touches the network
 

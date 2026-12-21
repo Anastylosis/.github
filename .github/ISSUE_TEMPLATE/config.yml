@@ -10,5 +10,5 @@ contact_links:
   - name: Question or usage help
     url: https://github.com/Anastylosis
     about: >-
-      Check the repository's README and MANUAL first. If a repo has Discussions
-      enabled, ask there rather than opening an issue.
+      Check the repository's README and docs first. If it has a Discussions tab,
+      ask there; otherwise open a blank issue.

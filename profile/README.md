@@ -53,11 +53,12 @@ is a no-op there, so do not run overlapping scrapes of the same URL.
 
 ## Building on them
 
-Three pieces were pulled out of the tools above because they are useful on
-their own:
+These libraries sit under the tools above and are useful on their own:
 
-- [**stash-go**](https://github.com/Anastylosis/stash-go), a dependency-free Go
-  client for a running Stash server's GraphQL API.
+- [**stash-go**](https://github.com/Anastylosis/stash-go), a Go client for
+  a running Stash server's GraphQL API.
+- [**cove-go**](https://github.com/Anastylosis/cove-go), the same for a running
+  Cove server's REST API.
 - [**mediahash**](https://github.com/Anastylosis/mediahash), which computes
   Stash's `oshash` and perceptual video hash bit-for-bit, without importing the
   Stash module or running a Stash.
@@ -83,9 +84,9 @@ you run yourself.
 deeply, but a media manager is not a requirement: MoanDrop writes sidecars any
 player reads, Scriptorium is happy watching a folder, and FSS will write JSON
 or NFO and leave the filing to you.
-[COVE](https://github.com/yourcove/cove) support is planned, and more players
-after it. The pieces these tools recover belong to your library, not to
-whichever thing happens to be cataloguing it.
+Custodian, Scriptorium and Spolia also work with
+[Cove](https://github.com/yourcove/cove). The pieces these tools recover belong
+to your library, not to whichever thing happens to be cataloguing it.
 
 ---
 

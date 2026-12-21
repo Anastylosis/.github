@@ -19,12 +19,13 @@ description of the wrong output. The input is what becomes a regression test.
 
 ## Working on it
 
-Every repo has a `Makefile`. `make help` lists the targets. In general:
+Where a repo has a `Makefile`, use it: `make test` and `make lint`. In a Go
+repo without one, this is what CI runs:
 
 ```sh
-make build     # build the binary
-make test      # unit tests, race detector on
-make lint      # go vet + golangci-lint
+go build ./...
+go test -race -count=1 ./...
+go vet ./... && golangci-lint run
 ```
 
 Three norms that CI enforces, so it's cheaper to know them now:

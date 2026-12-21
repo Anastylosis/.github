@@ -32,9 +32,11 @@ body:
   - type: textarea
     id: reproduce
     attributes:
-      label: Command you ran
-      description: The exact invocation, plus any relevant config.
-      render: shell
+      label: How to reproduce it
+      description: >-
+        The exact command plus any relevant config or, for a library, a short
+        code snippet.
+      render: text
     validations:
       required: true
 
@@ -53,7 +55,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `<binary> --version`, or the image tag / commit.
+      description: Output of `<binary> --version`, the image tag or commit or, for a library, the module version and your Go version.
     validations:
       required: true
 
@@ -61,6 +63,6 @@ body:
     id: platform
     attributes:
       label: OS and install method
-      description: e.g. "Arch Linux, AUR" or "Debian 13, .deb" or "Docker, ghcr.io"
+      description: e.g. "Arch Linux, AUR" or "Debian 13, .deb" or "Docker, ghcr.io" or "go get"
     validations:
       required: true

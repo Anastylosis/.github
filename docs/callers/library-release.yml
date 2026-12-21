@@ -1,0 +1,36 @@
+# Release caller for a library: no binaries, consumed from its git tag through
+# the module proxy. Tests still run, and the GitHub release still gets a
+# changelog.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: Anastylosis/.github/.github/workflows/go-release.yml@v1
+    # All four are required even without artifacts: the release job declares
+    # them, and a shortfall fails the run at startup.
+    permissions:
+      contents: write
+      discussions: write
+      id-token: write
+      attestations: write
+    secrets: inherit
+    with:
+      binary-name: my-library
+      artifacts: false
+      install-instructions: |
+        ```sh
+        go get github.com/Anastylosis/my-library@${{ github.ref_name }}
+        ```
