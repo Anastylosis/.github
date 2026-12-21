@@ -1,0 +1,53 @@
+name: Tool pins
+
+# Dependabot bumps the actions but cannot see tool versions held in input
+# defaults. This keeps one issue open that lists the pins behind upstream, and
+# closes it once they are current. An issue rather than a pull request: the
+# workflow's own token is not allowed to push changes to workflow files.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tool-pins
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check pinned tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Compare the pins with upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/check-tool-pins.sh > "$RUNNER_TEMP/pins.md"
+          cat "$RUNNER_TEMP/pins.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Pinned tools behind upstream
+        run: |
+          body="$RUNNER_TEMP/pins.md"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author 'github-actions[bot]' \
+            --limit 100 --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [ ! -s "$body" ]; then
+            echo "Every pin is current."
+            [ -z "$number" ] || gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Every pin is current."
+          elif [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$body"
+          fi

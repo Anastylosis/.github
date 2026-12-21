@@ -77,7 +77,9 @@ GitHub's own `actions/*` are pinned to a version tag; everything else to a
 commit SHA with the version in a comment, because a third party's tag can be
 moved. Dependabot updates both. It does not see tool versions held in input
 defaults (golangci-lint, govulncheck, nfpm, OpenTofu, the Stash image) or
-actionlint in `self-check.yml`; bump those by hand.
+actionlint in `self-check.yml`. `tool-pins.yml` checks those every Monday and
+keeps one issue listing the ones behind upstream; the bump itself is by hand.
+`scripts/check-tool-pins.sh` prints the same list locally.
 
 The reason to avoid exact pinning is normally that it means one Dependabot PR
 per repo per bump. Centralising here makes it one PR total, so the policy costs
