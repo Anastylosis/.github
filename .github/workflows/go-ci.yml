@@ -146,6 +146,13 @@ on:
         required: false
         type: boolean
         default: false
+      check-tidy:
+        description: >-
+          Fail when `go mod tidy` would change go.mod or go.sum. Uses
+          `tidy -diff`, so the repo must build with Go 1.23 or newer.
+        required: false
+        type: boolean
+        default: false
       check-dockerfile-go-version:
         description: >-
           Verify the Dockerfile's `ARG GO_VERSION` default matches the Go
@@ -711,6 +718,14 @@ jobs:
         uses: actions/setup-go@v7.0.0
         with:
           go-version-file: go.mod
+
+      - name: Check go.mod and go.sum are tidy
+        if: inputs.check-tidy
+        run: |
+          if ! go mod tidy -diff; then
+            echo "::error::go.mod or go.sum is not tidy: run 'go mod tidy' and commit the result"
+            exit 1
+          fi
 
       - name: Run go vet
         run: go vet ./...
