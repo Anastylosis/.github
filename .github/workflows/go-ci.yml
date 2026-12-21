@@ -235,7 +235,7 @@ on:
       govulncheck-version:
         required: false
         type: string
-        default: 'v1.3.0'
+        default: 'v1.11.0'
 
       apidiff-version:
         description: 'golang.org/x/exp has no tags, so this is a pseudo-version.'

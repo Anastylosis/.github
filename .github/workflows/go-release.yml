@@ -117,7 +117,7 @@ on:
         description: 'Pinned so a breaking nfpm bump cannot silently corrupt .deb/.rpm artifacts.'
         required: false
         type: string
-        default: 'v2.46.3'
+        default: 'v2.49.2'
       channel-var:
         description: >-
           Go variable stamped with the channel each artifact ships through, e.g.

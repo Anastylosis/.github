@@ -172,7 +172,7 @@ token, no secrets.
 | `api-key-env-var` | `''` | Exported **empty** — Stash runs unauthenticated here (see below) |
 | `test-command` | `go test -tags=integration -count=1 ./...` | Run under `bash -c` |
 | `go-version-file` | `go.mod` | Empty skips `setup-go`, for a non-Go test command |
-| `stash-image` | `stashapp/stash:v0.31.1` | Pinned |
+| `stash-image` | `stashapp/stash:v0.32.1` | Pinned |
 | `stash-port` | `9999` | Published straight through to the container |
 | `library-writable` | `false` | Mounts the fixture library read-write, for tests that move or delete files |
 | `harness-ref` | `v1` | Ref this repo's `scripts/stash-*.sh` are taken from |

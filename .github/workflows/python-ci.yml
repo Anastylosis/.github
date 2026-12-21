@@ -50,7 +50,7 @@ on:
         description: 'Pinned so a new release cannot change the output shape mid-week.'
         required: false
         type: string
-        default: '2.9.0'
+        default: '2.10.1'
       coverage:
         description: >-
           Measure coverage and upload it to Codecov.
@@ -73,7 +73,7 @@ on:
           than a dependency bump.
         required: false
         type: string
-        default: '7.0.0'
+        default: '7.1.0'
       offline-isolation:
         description: >-
           Re-run the suite in a network namespace with only loopback up.

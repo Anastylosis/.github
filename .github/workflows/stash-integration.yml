@@ -46,7 +46,7 @@ on:
           cleanly" means, on a push that touched nothing.
         required: false
         type: string
-        default: 'stashapp/stash:v0.31.1'
+        default: 'stashapp/stash:v0.32.1'
       stash-port:
         description: >-
           Port on the runner, published straight through to the container.
