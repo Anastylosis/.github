@@ -63,6 +63,15 @@ on:
         required: false
         type: string
         default: ''
+      dry-run:
+        description: >-
+          Build and package everything as version v0.0.0-dryrun and publish
+          nothing. Runs from any ref, no tag needed. The caller must still
+          grant the release permissions, because GitHub checks them even for
+          the jobs this skips.
+        required: false
+        type: boolean
+        default: false
       native-artifacts:
         description: >-
           Build each platform binary on a runner native to its GOOS/GOARCH
@@ -245,6 +254,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ inputs.dry-run && 'v0.0.0-dryrun' || github.ref_name }}
+
 jobs:
   build:
     name: Test and build binaries
@@ -335,7 +347,7 @@ jobs:
           WINDOWS_GUI: ${{ inputs.windows-gui }}
           CHANNEL_VAR: ${{ inputs.channel-var }}
         run: |
-          VERSION="${GITHUB_REF#refs/tags/}"
+          VERSION="$RELEASE_TAG"
           COMMIT="${GITHUB_SHA::8}"
           # Commit time, not wall-clock, so a rebuild of the tag stamps the
           # same date. SOURCE_DATE_EPOCH is also read by nfpm.
@@ -400,7 +412,7 @@ jobs:
           NFPM_VERSION: ${{ inputs.nfpm-version }}
           CHANNEL_VAR: ${{ inputs.channel-var }}
         run: |
-          VERSION="${GITHUB_REF#refs/tags/v}"
+          VERSION="${RELEASE_TAG#v}"
           COMMIT="${GITHUB_SHA::8}"
           # Commit time, not wall-clock, so a rebuild of the tag stamps the
           # same date. SOURCE_DATE_EPOCH is also read by nfpm.
@@ -587,7 +599,7 @@ jobs:
         # windows-latest defaults to pwsh; this script is bash.
         shell: bash
         run: |
-          VERSION="${GITHUB_REF#refs/tags/}"
+          VERSION="$RELEASE_TAG"
           COMMIT="${GITHUB_SHA::8}"
           # Commit time, not wall-clock, so a rebuild of the tag stamps the
           # same date. SOURCE_DATE_EPOCH is also read by nfpm.
@@ -680,7 +692,7 @@ jobs:
     # job too, so the default "all needs succeeded" check is overridden to
     # treat build-native's skip as fine and only require build to succeed.
     if: >-
-      !cancelled() && needs.build.result == 'success' &&
+      !cancelled() && !inputs.dry-run && needs.build.result == 'success' &&
       (needs.build-native.result == 'success' || needs.build-native.result == 'skipped')
     environment:
       name: ${{ inputs.environment-name }}

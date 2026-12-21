@@ -1,0 +1,100 @@
+name: Go workflows self-test
+
+# Runs go-ci.yml and go-release.yml from this commit against the two small
+# programs in selftest/, so a change that breaks callers fails here before v1
+# moves to it. The cgo program is there because a changed cgo default once
+# broke a release and nothing here noticed. The release runs are dry: they
+# build and package, and publish nothing.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/go-ci.yml'
+      - '.github/workflows/go-release.yml'
+      - '.github/workflows/go-selftest.yml'
+      - 'selftest/**'
+      - 'go.mod'
+      - 'nfpm.yaml'
+  pull_request:
+    paths:
+      - '.github/workflows/go-ci.yml'
+      - '.github/workflows/go-release.yml'
+      - '.github/workflows/go-selftest.yml'
+      - 'selftest/**'
+      - 'go.mod'
+      - 'nfpm.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/go-ci.yml
+    permissions:
+      contents: read
+      checks: write
+      id-token: write
+    with:
+      binary-name: selftest
+      main-package: ./selftest/plain
+      codecov: false
+      test-shards: 2
+      coverpkg: true
+      platform-tests: true
+      offline-isolation: true
+      min-go: true
+      check-tidy: true
+      fuzz-targets: ./selftest/greet FuzzHello
+      fuzz-time: 5s
+
+  release-plain:
+    uses: ./.github/workflows/go-release.yml
+    # The skipped publish job still has to be grantable.
+    permissions:
+      contents: write
+      discussions: write
+      id-token: write
+      attestations: write
+    with:
+      dry-run: true
+      binary-name: selftest
+      main-package: ./selftest/plain
+      nfpm: true
+      channel-var: main.channel
+
+  release-cgo:
+    uses: ./.github/workflows/go-release.yml
+    permissions:
+      contents: write
+      discussions: write
+      id-token: write
+      attestations: write
+    with:
+      dry-run: true
+      binary-name: selftest
+      main-package: ./selftest/cgo
+      native-artifacts: true
+      cgo: true
+      platforms: linux/amd64 darwin/arm64 windows/amd64
+
+  verify:
+    name: Check the built artifacts
+    needs: [release-plain, release-cgo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: release-binaries*
+          path: artifacts
+
+      - name: Verify
+        run: selftest/verify.sh artifacts

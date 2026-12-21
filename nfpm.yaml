@@ -1,0 +1,11 @@
+# Fixture for go-selftest.yml, never published.
+name: selftest
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+maintainer: Anastylosis <noreply@example.test>
+description: Fixture for the shared release workflow
+license: GPL-3.0-only
+contents:
+  - src: dist/selftest
+    dst: /usr/bin/selftest

@@ -15,7 +15,7 @@ factored out so a change lands once.
 | `tofu-ci.yml` | an OpenTofu/Terraform repo's `ci.yml` | `fmt -check` and `validate`; deliberately no `plan` |
 | `tofu-apply.yml` | applying an OpenTofu config from a workstation | for the repo that owns the state: plan on every push and pull request, apply on manual dispatch |
 | `python-ci.yml` | a Python repo's `ci.yml` | lint · test · informational pip-audit, plus opt-in offline isolation |
-| `go-ci.yml` | a repo's `ci.yml` | test · lint · vulncheck · cross-build, plus opt-in platform, offline-isolation and fuzz jobs; `test-shards` splits the test job across parallel runners |
+| `go-ci.yml` | a repo's `ci.yml` | test · lint · vulncheck · cross-build, plus opt-in platform, offline-isolation, fuzz, minimum-Go, API-compatibility, tidy and Homebrew formula checks; `vulncheck-fail` makes the vulnerability scan blocking; `test-shards` splits the test job across parallel runners |
 | `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR and Homebrew; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
 | `docker-publish.yml` | a repo's `docker.yml` **and** the docker job in its `release.yml` | one workflow, `mode: dev` or `mode: release` |
 | `dependency-review.yml` | a repo's `dependency-review.yml` | opt-in; flags a PR introducing a known-vulnerable dependency |
@@ -114,6 +114,17 @@ input with a default that preserves current behaviour.
 `@v1` moving is a deliberate exception to the pinning policy above: this
 repository is ours, and pinning callers to a SHA would mean a PR per repo per
 change — the exact problem this repository exists to remove.
+
+## Testing a change here
+
+`go-selftest.yml` runs `go-ci.yml` and `go-release.yml` from the current commit
+against the programs in `selftest/`: one plain, one cgo. The releases use
+`dry-run: true`, which builds and packages but publishes nothing. **Move `v1`
+only once it is green.** The root `go.mod` and `nfpm.yaml` exist for it alone;
+the reusable workflows expect both at a repository's root.
+
+It does not cover the publish steps (release page, signing, attestation, AUR,
+tap push). `docker-publish.yml` and `python-ci.yml` have no self-test either.
 
 ## Publishing to the Homebrew tap
 
