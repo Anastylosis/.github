@@ -50,6 +50,7 @@ jobs:
       offline-isolation: true
       min-go: true
       check-tidy: true
+      api-compat: report
       fuzz-targets: ./selftest/greet FuzzHello
       fuzz-time: 5s
 

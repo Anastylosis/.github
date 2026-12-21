@@ -348,7 +348,9 @@ jobs:
           go build $race ./...
 
       - name: Install gotestsum
-        run: go install gotest.tools/gotestsum@${{ inputs.gotestsum-version }}
+        # GOTOOLCHAIN=auto: setup-go sets local, and a tool may need a newer Go
+        # than the module does.
+        run: GOTOOLCHAIN=auto go install gotest.tools/gotestsum@${{ inputs.gotestsum-version }}
 
       - name: Test with coverage
         # `shell: bash` for pipefail. The default Linux shell is `bash -e` with
@@ -924,7 +926,8 @@ jobs:
             exit 0
           fi
 
-          go install "golang.org/x/exp/cmd/apidiff@${APIDIFF_VERSION}"
+          # auto: setup-go sets local, and apidiff may need a newer Go.
+          GOTOOLCHAIN=auto go install "golang.org/x/exp/cmd/apidiff@${APIDIFF_VERSION}"
           apidiff="$(go env GOPATH)/bin/apidiff"
           (cd "$old" && "$apidiff" -m -w "$RUNNER_TEMP/old.api" "$module")
           "$apidiff" -m -w "$RUNNER_TEMP/new.api" "$module"
@@ -976,7 +979,9 @@ jobs:
           go-version-file: go.mod
 
       - name: Install govulncheck
-        run: go install golang.org/x/vuln/cmd/govulncheck@${{ inputs.govulncheck-version }}
+        # GOTOOLCHAIN=auto: setup-go sets local, and a tool may need a newer Go
+        # than the module does.
+        run: GOTOOLCHAIN=auto go install golang.org/x/vuln/cmd/govulncheck@${{ inputs.govulncheck-version }}
 
       - name: Run govulncheck
         # Exit code 3 means findings. Any other failure means nothing was
@@ -1043,4 +1048,4 @@ jobs:
         run: |
           binary="$BINARY_NAME"
           if [ "$GOOS" = "windows" ]; then binary="${binary}.exe"; fi
-          go build -o "$binary" "$MAIN_PACKAGE"
+          go build -o "$RUNNER_TEMP/$binary" "$MAIN_PACKAGE"

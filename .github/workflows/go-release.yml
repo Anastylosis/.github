@@ -434,7 +434,8 @@ jobs:
             fi
           }
 
-          go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}"
+          # auto: setup-go sets local, and nfpm may need a newer Go.
+          GOTOOLCHAIN=auto go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}"
 
           for arch in amd64 arm64; do
             for packager in deb rpm; do
@@ -641,7 +642,8 @@ jobs:
           # nfpm packages here, from the natively built binary, because the
           # build job's cross-compiling loop can never produce a cgo one.
           if [ "$GOOS" = "linux" ] && [ "$NFPM" = "true" ]; then
-            go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}"
+            # auto: setup-go sets local, and nfpm may need a newer Go.
+            GOTOOLCHAIN=auto go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}"
             for packager in deb rpm; do
               # The archive binary is stamped `release`, so a package needs its
               # own build to say `deb` or `rpm`; without a channel var the
