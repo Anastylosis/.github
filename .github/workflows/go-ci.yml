@@ -146,6 +146,14 @@ on:
         required: false
         type: boolean
         default: false
+      check-homebrew-formula:
+        description: >-
+          Render packaging/homebrew/*.rb with placeholder values and run
+          `brew audit` on it, so a formula Homebrew rejects fails here rather
+          than after the release it belongs to is tagged.
+        required: false
+        type: boolean
+        default: false
       check-tidy:
         description: >-
           Fail when `go mod tidy` would change go.mod or go.sum. Uses
@@ -762,6 +770,50 @@ jobs:
             exit 1
           fi
           echo "OK: Dockerfile GO_VERSION=$dockerfile_ver matches go.mod"
+
+  homebrew:
+    name: Homebrew formula
+    if: inputs.check-homebrew-formula
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Audit the rendered formula
+        # Not --online: the release the URLs point at does not exist yet.
+        # go-release.yml repeats the audit online, before pushing to the tap.
+        # --except=version for the reason homebrew-tap's own CI gives.
+        run: |
+          export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          tap="$RUNNER_TEMP/tap"
+          mkdir -p "$tap/Formula"
+          zeros=$(printf '0%.0s' {1..64})
+          shopt -s nullglob
+          templates=(packaging/homebrew/*.rb)
+          if [ "${#templates[@]}" -eq 0 ]; then
+            echo "::error::no formula template in packaging/homebrew/"
+            exit 1
+          fi
+          for t in "${templates[@]}"; do
+            out="$tap/Formula/$(basename "$t")"
+            sed -E "s/__VERSION__/0.0.0/g; s/__SHA256_(DARWIN|LINUX)_(ARM64|AMD64)__/${zeros}/g" "$t" > "$out"
+            if grep -n '__[A-Z0-9_]*__' "$out"; then
+              echo "::error file=$t::placeholder go-release.yml does not substitute"
+              exit 1
+            fi
+          done
+
+          git -C "$tap" init -q
+          git -C "$tap" add .
+          git -C "$tap" -c user.name=ci -c user.email=ci@localhost commit -qm formulae
+          brew tap ci/check "$tap"
+          # Newer Homebrew refuses untrusted taps; older ones lack the command.
+          brew trust ci/check >/dev/null 2>&1 || true
+          rc=0
+          for t in "${templates[@]}"; do
+            brew audit --except=version "ci/check/$(basename "$t" .rb)" || rc=1
+          done
+          exit "$rc"
 
   min-go:
     name: Minimum Go (go.mod go line)

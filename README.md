@@ -132,6 +132,12 @@ clone, commit and push, and the slower one is rejected as non-fast-forward.
 The job rebases and retries — the commits touch different `Formula/*.rb` files,
 so there is nothing to conflict over.
 
+The formula is audited twice before it lands: `check-homebrew-formula: true` in
+`go-ci.yml` audits the template on every push, and the release job repeats the
+audit online, which also checks that the archive URL works. If that second audit fails, the
+GitHub release is already out but the tap keeps its previous version; fix the
+template and tag a patch release.
+
 The tap has its own CI that runs `brew audit --online`, `brew install` and
 `brew test` on every formula, plus a weekly cron: formulae point at release
 assets, so a deleted or retagged release breaks installs without anything in

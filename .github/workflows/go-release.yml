@@ -1037,6 +1037,29 @@ jobs:
           fi
           ruby -c formula.rb
 
+      - name: Audit the formula
+        # The checks homebrew-tap's own CI runs, before the push instead of
+        # after it. --online also checks that the archive URL answers. It does
+        # not verify checksums; those come straight from SHA256SUMS above.
+        env:
+          TAP: ${{ inputs.homebrew-tap }}
+          FORMULA: ${{ inputs.homebrew-formula || inputs.binary-name }}
+        run: |
+          set -euo pipefail
+          test -n "$TAP" || { echo "::error::homebrew-tap is required"; exit 1; }
+          export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          dir="$RUNNER_TEMP/audit-tap"
+          git clone -q --depth 1 "https://github.com/${TAP}.git" "$dir"
+          mkdir -p "$dir/Formula"
+          cp formula.rb "$dir/Formula/${FORMULA}.rb"
+          git -C "$dir" add .
+          git -C "$dir" -c user.name=ci -c user.email=ci@localhost commit -q --allow-empty -m audit
+          name="${TAP/\/homebrew-//}"
+          brew tap "$name" "$dir"
+          # Newer Homebrew refuses untrusted taps; older ones lack the command.
+          brew trust "$name" >/dev/null 2>&1 || true
+          brew audit --online --except=version "${name}/${FORMULA}"
+
       - name: Push to the tap
         env:
           TAP: ${{ inputs.homebrew-tap }}
