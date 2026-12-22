@@ -380,10 +380,12 @@ jobs:
             pkgs=$(go list ./... | awk -v n="$SHARDS" -v s="$SHARD" '(NR - 1) % n == s - 1')
             echo "shard $SHARD/$SHARDS: $(echo "$pkgs" | wc -l) packages"
           fi
+          # Go's own limit is 10 minutes a package, which a slow runner can reach.
+          # It comes first so a caller's -timeout in test-flags wins.
           # Unquoted on purpose — TEST_FLAGS and pkgs are lists that must word-split.
           # shellcheck disable=SC2086
           gotestsum --junitfile junit.xml -- \
-            $TEST_FLAGS $coverpkg \
+            -timeout=20m $TEST_FLAGS $coverpkg \
             -coverprofile=coverage.out -covermode=atomic $pkgs 2>&1 | tee test-output.txt
 
       - name: Compact coverage profile

@@ -334,7 +334,7 @@ jobs:
 
       - name: Run tests
         if: steps.ci.outputs.passed != 'true'
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -timeout=20m ./...
 
       - name: Build binaries
         if: inputs.artifacts && !inputs.native-artifacts

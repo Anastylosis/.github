@@ -67,6 +67,9 @@ longest run seen across the org (December 2026); most jobs get 30 minutes. A
 caller cannot override them, so raise the number here if a suite outgrows it.
 Time spent waiting for a release approval does not count.
 
+Inside a job, the main test run gives each package 20 minutes instead of Go's
+10. A caller can set its own with `-timeout` in `test-flags`.
+
 ## Action pinning policy
 
 Actions are pinned to **exact versions**, not moving major tags. A major tag
