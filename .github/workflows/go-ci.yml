@@ -231,7 +231,7 @@ on:
       golangci-lint-version:
         required: false
         type: string
-        default: 'v2.11.4'
+        default: 'v2.16.0'
       govulncheck-version:
         required: false
         type: string
