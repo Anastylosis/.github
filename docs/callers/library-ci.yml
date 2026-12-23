@@ -15,7 +15,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never on master, where every pushed commit keeps its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,3 +41,5 @@ jobs:
       # Lists exported API changes since the last tag. "fail" blocks a breaking
       # change once the library has released v1.
       api-compat: fail
+      # Constants whose value may change in a minor release, if there are any.
+      # api-compat-ignore: '^- Tested[A-Za-z]+Version: value changed'

@@ -212,6 +212,14 @@ on:
         required: false
         type: string
         default: ''
+      api-compat-ignore:
+        description: >-
+          Extended regular expression for incompatible changes to let through,
+          matched against apidiff's lines, such as "- TestedVersion: value
+          changed from ...". For constants whose value is no promise.
+        required: false
+        type: string
+        default: ''
       vulncheck-fail:
         description: >-
           Fail the vulncheck job when the code calls a known-vulnerable
@@ -922,6 +930,7 @@ jobs:
       - name: Compare with the last release
         env:
           MODE: ${{ inputs.api-compat }}
+          IGNORE: ${{ inputs.api-compat-ignore }}
           APIDIFF_VERSION: ${{ inputs.apidiff-version }}
         run: |
           case "$MODE" in
@@ -948,6 +957,13 @@ jobs:
           "$apidiff" -m -w "$RUNNER_TEMP/new.api" "$module"
           "$apidiff" -m "$RUNNER_TEMP/old.api" "$RUNNER_TEMP/new.api" > "$RUNNER_TEMP/api.txt"
           "$apidiff" -m -incompatible "$RUNNER_TEMP/old.api" "$RUNNER_TEMP/new.api" > "$RUNNER_TEMP/broken.txt"
+          if [ -n "$IGNORE" ]; then
+            rc=0
+            grep -vE -- "$IGNORE" "$RUNNER_TEMP/broken.txt" > "$RUNNER_TEMP/kept.txt" || rc=$?
+            # 1 is nothing left, 2 a bad expression.
+            [ "$rc" -le 1 ] || exit "$rc"
+            mv "$RUNNER_TEMP/kept.txt" "$RUNNER_TEMP/broken.txt"
+          fi
 
           cat "$RUNNER_TEMP/api.txt"
           {
