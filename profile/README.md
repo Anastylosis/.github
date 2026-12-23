@@ -59,6 +59,9 @@ These libraries sit under the tools above and are useful on their own:
   a running Stash server's GraphQL API.
 - [**cove-go**](https://github.com/Anastylosis/cove-go), the same for a running
   Cove server's REST API.
+- [**stashbox-go**](https://github.com/Anastylosis/stashbox-go), the same for a
+  stash-box, such as StashDB: finding scenes, performers and studios, by
+  fingerprint too.
 - [**mediahash**](https://github.com/Anastylosis/mediahash), which computes
   Stash's `oshash` and perceptual video hash bit-for-bit, without importing the
   Stash module or running a Stash.
