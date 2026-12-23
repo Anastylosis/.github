@@ -6,9 +6,8 @@ name: Stash integration self-test
 # retag ships it to Custodian and stash-go.
 #
 # It calls the workflow by LOCAL ref (`./.github/workflows/...`), so it tests
-# the commit being pushed rather than whatever `v1` currently points at, and
-# passes `harness-ref: ${{ github.sha }}` so the fixture and seed scripts come
-# from that same commit too.
+# the commit being pushed rather than whatever `v1` currently points at. The
+# fixture and seed scripts come from that same commit.
 
 on:
   push:
@@ -36,7 +35,6 @@ jobs:
     with:
       url-env-var: STASH_URL
       seeded-env-var: STASH_SEEDED
-      harness-ref: ${{ github.sha }}
       # This repository has no go.mod, so there is nothing for setup-go to
       # read. Empty skips it.
       go-version-file: ''

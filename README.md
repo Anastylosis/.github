@@ -211,12 +211,11 @@ token, no secrets.
 | `url-env-var` | *(required)* | Variable the tests read the URL from. Custodian uses `SFX_INT_STASH_URL`, stash-go uses `STASH_URL` |
 | `seeded-env-var` | `''` | Exported as `1`. The switch that lets tests **assert** the fixtures exist instead of skipping on an empty library |
 | `api-key-env-var` | `''` | Exported **empty** — Stash runs unauthenticated here (see below) |
-| `test-command` | `go test -tags=integration -count=1 ./...` | Run under `bash -c` |
+| `test-command` | `go test -tags=integration -count=1 ./...` | Run under `bash -o pipefail -c` |
 | `go-version-file` | `go.mod` | Empty skips `setup-go`, for a non-Go test command |
 | `stash-image` | `stashapp/stash:v0.32.1` | Pinned |
 | `stash-port` | `9999` | Published straight through to the container |
 | `library-writable` | `false` | Mounts the fixture library read-write, for tests that move or delete files |
-| `harness-ref` | `v1` | Ref this repo's `scripts/stash-*.sh` are taken from |
 
 What the fixtures give the tests: **three scenes**, one of them a single scene
 holding **two files** with the same oshash; **one duplicate group** at phash

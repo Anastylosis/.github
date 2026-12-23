@@ -29,7 +29,8 @@ jobs:
         # without extra setup.
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
-          ./actionlint -color
+          # 1.7.12 does not know these two properties yet.
+          ./actionlint -color -ignore 'property "workflow_(sha|repository)" is not defined'
 
       - name: Assemble release notes
         run: selftest/release-notes.sh

@@ -84,7 +84,7 @@ on:
         type: string
         default: ''
       test-command:
-        description: 'Run under `bash -c`, so pipes, && and multi-line scripts all work.'
+        description: 'Run under `bash -o pipefail -c`, so pipes, && and multi-line scripts all work.'
         required: false
         type: string
         default: 'go test -tags=integration -count=1 ./...'
@@ -98,14 +98,11 @@ on:
         default: 'go.mod'
       harness-ref:
         description: >-
-          Ref of Anastylosis/.github to take scripts/stash-*.sh from. A
-          reusable workflow cannot discover the ref it was itself called at —
-          `github.workflow_ref` describes the *caller* — so the scripts have to
-          be fetched by an explicit ref. Leave it at v1 unless you are testing
-          an unreleased change to the harness itself.
+          Does nothing. The scripts come from the commit this workflow runs at;
+          the input stays so that a caller which sets it still starts.
         required: false
         type: string
-        default: 'v1'
+        default: ''
       library-writable:
         description: >-
           Mounts the fixture library `:rw` instead of `:ro`. A caller whose
@@ -134,8 +131,10 @@ jobs:
       - name: Fetch the harness scripts
         uses: actions/checkout@v7.0.1
         with:
-          repository: Anastylosis/.github
-          ref: ${{ inputs.harness-ref }}
+          # This workflow's own repository and commit, not the caller's.
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
           sparse-checkout: scripts
           path: .stash-harness
 
@@ -260,12 +259,11 @@ jobs:
       - name: Run the integration tests
         # `bash -c` rather than dropping the input straight into the step body:
         # the input is passed through the environment, so a quote or a `$` in
-        # it is data. `shell: bash` for pipefail — the default shell has none,
-        # so a failing command on the left of a pipe would score green.
-        shell: bash
+        # it is data. With pipefail, or a failing command on the left of a pipe
+        # would score green; the inner shell does not inherit it.
         env:
           TEST_COMMAND: ${{ inputs.test-command }}
-        run: bash -c "$TEST_COMMAND"
+        run: bash -o pipefail -c "$TEST_COMMAND"
 
       - name: Stash container logs
         # Any failure above — boot, scan, or the tests themselves — is usually
