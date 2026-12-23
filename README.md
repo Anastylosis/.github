@@ -19,10 +19,15 @@ factored out so a change lands once.
 | `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR and Homebrew; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
 | `docker-publish.yml` | a repo's `docker.yml` **and** the docker job in its `release.yml` | one workflow, `mode: dev` or `mode: release` |
 | `dependency-review.yml` | a repo's `dependency-review.yml` | opt-in; flags a PR introducing a known-vulnerable dependency |
+| `server-release.yml` | noticing by chance that Cove, Stash or stash-box has a new release | weekly; runs a client library's live suites against the newest release and keeps one issue open with the outcome |
 | `stash-integration.yml` | a manual "I tested it against my Stash" release gate | boots a throwaway Stash, seeds a fixture library, runs the caller's integration suite against it |
 
 CodeQL is GitHub's default setup, enabled per repo in Settings → Code security;
 there is deliberately no reusable workflow for it.
+
+The rest check this repository itself: `self-check.yml` (actionlint, the caller
+examples, the release notes), `go-selftest.yml`, `stash-integration-selftest.yml`
+and the weekly `tool-pins.yml`.
 
 Ready-to-copy caller files are in [`docs/callers/`](docs/callers/).
 
@@ -126,8 +131,41 @@ against the programs in `selftest/`: one plain, one cgo. The releases use
 only once it is green.** The root `go.mod` and `nfpm.yaml` exist for it alone;
 the reusable workflows expect both at a repository's root.
 
-It does not cover the publish steps (release page, signing, attestation, AUR,
-tap push). `docker-publish.yml` and `python-ci.yml` have no self-test either.
+`selftest/release-notes.sh` checks the text of the release page. Given a
+checkout and a tag, it prints what that release would say.
+
+Neither covers the publish steps (signing, attestation, AUR, tap push). `docker-publish.yml` and `python-ci.yml` have no self-test either.
+
+## The text of a release
+
+`go-release.yml` puts together the release page:
+
+1. **What changed**: the tag's section of `CHANGELOG.md`
+   (`## v1.2.3 (2026-01-02) — a few words`), or without one the message of an
+   annotated tag (`v1.2.3: a few words`, then the text). Those few words become
+   the title. A line such as `Fixed:` becomes a heading, wrapped lines are
+   joined, as GitHub would show each break, and files of the repository are
+   linked at the tag.
+2. **Install**: the `install-instructions` input, `{{version}}` being the
+   version without its `v`.
+3. Folded away: the commits, and how to verify a download and the image.
+
+With neither a section nor a message, the commits are the text.
+
+## New releases of a server
+
+cove-go, stash-go and stashbox-go are each tested against one release of a
+server that others publish. `server-release.yml` runs weekly in each. When the
+server has a newer release, it starts the library's rig with it, runs the live
+suites, and opens an issue that says what failed and what changed in the API.
+It closes the issue once the library's `Tested…Version` has caught up; closed by
+hand, the issue stays closed for that release.
+
+What a repository needs for it is at the top of the workflow. To try one release
+without touching the issues, run the workflow by hand with a version.
+
+GitHub switches scheduled workflows off in a public repository after 60 days
+without activity. The Actions tab turns them on again.
 
 ## Publishing to the Homebrew tap
 
