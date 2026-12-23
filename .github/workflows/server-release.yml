@@ -1,0 +1,167 @@
+name: Server release check (reusable)
+
+# For a client library of a server that somebody else releases: Cove, Stash,
+# stash-box. When the server has a release newer than the one the library is
+# tested against, runs the library's live suites against it and keeps one issue
+# open with the outcome. Closes the issue once the library has caught up.
+#
+# What the calling repository has to have:
+#   * a constant `Tested<Server>Version = "..."` in a Go file at its root
+#   * dev/reset.sh and dev/test.sh, which start and test RIG_VERSION when that
+#     is set; dev/diff.sh, if there is one, prints what changed in the API
+
+on:
+  workflow_call:
+    inputs:
+      server:
+        description: 'The name of the server, for the issue.'
+        required: true
+        type: string
+      server-repository:
+        description: 'Where it is released, as owner/name.'
+        required: true
+        type: string
+      version:
+        description: >-
+          Test this release whatever the library is tested against, and leave
+          the issues alone. Empty takes the newest.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Newest ${{ inputs.server }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the versions
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER_REPO: ${{ inputs.server-repository }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          tested=$(grep -hoE 'Tested[A-Za-z]+Version += "[^"]+"' ./*.go | head -1 | cut -d'"' -f2)
+          [ -n "$tested" ] || { echo "::error::no Tested...Version constant"; exit 1; }
+          # Not releases/latest: a server may release other things there too.
+          newest=$(gh api "repos/$SERVER_REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft or .prerelease | not) | .tag_name' |
+            grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          [ -n "$newest" ] || { echo "::error::no release of $SERVER_REPO found"; exit 1; }
+          if [ -n "$WANTED" ]; then
+            [[ "$WANTED" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$WANTED' is not a version"; exit 1; }
+            newest=$WANTED
+          fi
+          behind=false
+          if [ -n "$WANTED" ] || {
+            [ "${newest#v}" != "${tested#v}" ] &&
+              [ "$(printf '%s\n' "${newest#v}" "${tested#v}" | sort -V | tail -1)" = "${newest#v}" ]
+          }; then behind=true; fi
+          # Written the way the library writes it, with or without the v.
+          case "$tested" in v*) rig="v${newest#v}" ;; *) rig="${newest#v}" ;; esac
+          {
+            echo "tested=$tested"
+            echo "newest=$newest"
+            echo "behind=$behind"
+            echo "rig=$rig"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tested against $tested, newest is $newest." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-go@v7.1.0
+        if: steps.versions.outputs.behind == 'true'
+        with:
+          go-version-file: go.mod
+
+      - name: Run the live suites against it
+        id: suites
+        if: steps.versions.outputs.behind == 'true'
+        # A failure is the news this is for, so it ends up in the issue.
+        env:
+          RIG_VERSION: ${{ steps.versions.outputs.rig }}
+        run: |
+          log="$RUNNER_TEMP/suites.txt"
+          up() {
+            if [ -x dev/make-media.sh ]; then dev/make-media.sh || return 1; fi
+            dev/reset.sh
+          }
+          result=passed
+          if ! up > "$log" 2>&1; then
+            result="did not run, the rig would not start"
+          elif ! dev/test.sh > "$log" 2>&1; then
+            result=failed
+          fi
+          cat "$log"
+          if [ -x dev/diff.sh ]; then
+            dev/diff.sh > "$RUNNER_TEMP/diff.txt" 2>&1 || echo "dev/diff.sh failed" >> "$RUNNER_TEMP/diff.txt"
+          fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
+      - name: Write the report
+        if: steps.versions.outputs.behind == 'true'
+        env:
+          SERVER: ${{ inputs.server }}
+          SERVER_REPO: ${{ inputs.server-repository }}
+          TESTED: ${{ steps.versions.outputs.tested }}
+          NEWEST: ${{ steps.versions.outputs.newest }}
+          RESULT: ${{ steps.suites.outputs.result }}
+        run: |
+          fold() { # title, file, lines
+            if [ -s "$2" ]; then
+              printf '\n<details>\n<summary>%s</summary>\n\n~~~~text\n' "$1"
+              head -n "$3" "$2" | cut -c1-300
+              printf '~~~~\n\n</details>\n'
+            fi
+          }
+          suites="$RUNNER_TEMP/suites.txt"
+          if grep -qE '^ *--- FAIL' "$suites"; then
+            grep -E '^ *--- FAIL|_test\.go:[0-9]+: ' "$suites" > "$RUNNER_TEMP/failed.txt"
+          elif [ "$RESULT" != passed ]; then
+            tail -n 40 "$suites" > "$RUNNER_TEMP/failed.txt"
+          fi
+          {
+            echo "[$SERVER $NEWEST](https://github.com/$SERVER_REPO/releases/tag/$NEWEST) is out; this library is tested against $TESTED."
+            echo
+            echo "Live suites against $NEWEST: **$RESULT** ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID))."
+            fold "What failed" "$RUNNER_TEMP/failed.txt" 100
+            fold "What changed in the API" "$RUNNER_TEMP/diff.txt" 300
+            echo
+            echo "How to move to it is in CONTRIBUTING.md or docs/testing.md. This issue closes itself in the weekly check after that."
+          } > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the issue
+        if: inputs.version == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREFIX: 'New ${{ inputs.server }} release:'
+          NEWEST: ${{ steps.versions.outputs.newest }}
+          BEHIND: ${{ steps.versions.outputs.behind }}
+        run: |
+          title="$PREFIX $NEWEST"
+          report="$RUNNER_TEMP/report.md"
+          issues=$(gh issue list --state all --author 'github-actions[bot]' --limit 200 --json number,title,state)
+          open=$(jq -r --arg p "$PREFIX" 'map(select(.state == "OPEN" and (.title | startswith($p)))) | .[0].number // empty' <<<"$issues")
+          if [ "$BEHIND" != true ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Tested against $NEWEST now."
+          elif [ -n "$open" ]; then
+            was=$(jq -r --argjson n "$open" '.[] | select(.number == $n) | .title' <<<"$issues")
+            gh issue edit "$open" --title "$title" --body-file "$report"
+            # An edit notifies nobody.
+            [ "$was" = "$title" ] || gh issue comment "$open" --body "$NEWEST is out too; the text above is about it now."
+          elif jq -e --arg t "$title" 'any(.[]; .title == $t)' <<<"$issues" > /dev/null; then
+            echo "The issue about $NEWEST was closed by hand; leaving it so."
+          else
+            gh issue create --title "$title" --body-file "$report"
+          fi
