@@ -81,7 +81,7 @@ on:
         description: 'Pinned. Dependabot does not see input defaults: bump by hand, together with tofu-ci.yml.'
         required: false
         type: string
-        default: '1.12.6'
+        default: '1.13.13'
       scalr-hostname:
         description: 'e.g. anastylosis.scalr.io. The backend block names it too; this is for credentials.'
         required: true
