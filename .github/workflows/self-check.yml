@@ -31,6 +31,9 @@ jobs:
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
 
+      - name: Assemble release notes
+        run: selftest/release-notes.sh
+
       - name: Verify caller examples still parse
         # docs/callers/*.yml are not workflows in this repo (they belong in the
         # consuming repos), so actionlint above does not see them. Parse them
