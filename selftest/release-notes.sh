@@ -15,23 +15,22 @@ print(next(s["run"] for s in steps if s.get("id") == "notes"))
 PY
 
 assemble() { # checkout, tag, artifacts, image, install
-  : > "$tmp/output"
   (cd "$1" && TAG=$2 NAME=tool REPO=Anastylosis/tool OWNER=Anastylosis ARTIFACTS=$3 DOCKER_IMAGE=$4 INSTALL=$5 \
-    RUNNER_TEMP=$tmp GITHUB_OUTPUT=$tmp/output bash -euo pipefail "$tmp/step.sh" > /dev/null)
+    RUNNER_TEMP=$tmp bash -euo pipefail "$tmp/step.sh" > /dev/null)
 }
 
 if [ $# = 2 ]; then
   git clone -q "$1" "$tmp/repo"
   git -C "$tmp/repo" -c advice.detachedHead=false checkout -q "$2"
   assemble "$tmp/repo" "$2" false '' ''
-  cat "$tmp/output" "$tmp/repo/RELEASE_BODY.md"
+  cat "$tmp/repo/RELEASE_BODY.md"
   exit
 fi
 
-fail() { echo "::error::$1"; cat "$tmp/output" "$tmp/repo/RELEASE_BODY.md"; exit 1; }
+fail() { echo "::error::$1"; cat "$tmp/repo/RELEASE_BODY.md"; exit 1; }
 has() { grep -qF -- "$1" "$tmp/repo/RELEASE_BODY.md" || fail "no '$1'"; echo "ok   $1"; }
 lacks() { ! grep -qF -- "$1" "$tmp/repo/RELEASE_BODY.md" || fail "has '$1'"; echo "ok   without $1"; }
-titled() { grep -qxF -- "title=$1" "$tmp/output" || fail "title is not '$1'"; echo "ok   title $1"; }
+opens() { [ "$(head -1 "$tmp/repo/RELEASE_BODY.md")" = "$1" ] || fail "does not open with '$1'"; echo "ok   opens with $1"; }
 
 git init -q "$tmp/repo"
 cd "$tmp/repo"
@@ -45,8 +44,7 @@ git add .
 git commit -qm "first"
 git tag v0.1.0
 assemble . v0.1.0 false '' ''
-titled v0.1.0
-has "## Changes"
+opens "## Changes"
 has " first"
 
 git commit -q --allow-empty -m "second"
@@ -55,7 +53,7 @@ git tag -a v0.2.0 -m "v0.2.0: works again" -m "Fixed:
   wrapped, see docs/guide.md
 - \`docs/guide.md\` as code"
 assemble . v0.2.0 true ghcr.io/x/tool 'docker pull ghcr.io/x/tool:{{version}}'
-titled "v0.2.0: works again"
+opens "**works again**"
 has "### Fixed"
 has "- a list that is wrapped, see [docs/guide.md](https://github.com/Anastylosis/tool/blob/v0.2.0/docs/guide.md)"
 has '- `docs/guide.md` as code'
@@ -70,7 +68,7 @@ git add .
 git commit -qm "third"
 git tag -a v0.3.0 -m "v0.3.0" -m "not this"
 assemble . v0.3.0 false '' 'go get x'
-titled "v0.3.0: faster"
+opens "**faster**"
 has "One paragraph, [guide](https://github.com/Anastylosis/tool/blob/v0.3.0/docs/guide.md#top)."
 [ "$(grep -A1 -x a RELEASE_BODY.md | tail -1)" = b ] || fail "joined the lines of a code block"
 lacks "not this"

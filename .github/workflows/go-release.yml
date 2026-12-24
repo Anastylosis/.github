@@ -885,11 +885,8 @@ jobs:
           headline, notes = from_changelog() or from_tag()
           headline = " ".join(headline.split()).strip(" :—–-")
           notes = link(unwrap(notes))
-          title = f"{tag}: {headline}"
-          if not headline or len(title) > 100:
-              title = tag
-              if headline:
-                  notes = f"**{headline}**\n\n{notes}".strip()
+          if headline:
+              notes = f"**{headline}**\n\n{notes}".strip()
 
           prev = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "HEAD^"], capture_output=True, text=True).stdout.strip()
           log = git("log", "--no-merges", "--format=%h%x09%s", *([f"{prev}..HEAD"] if prev else []))
@@ -943,8 +940,6 @@ jobs:
 
           with open("RELEASE_BODY.md", "w", encoding="utf-8") as f:
               f.write("\n\n".join(body) + "\n")
-          with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write(f"title={title}\n")
           PY
           python3 -I "$RUNNER_TEMP/notes.py"
 
@@ -958,7 +953,7 @@ jobs:
           # Empty for a library: dist/ does not exist, and a glob matching
           # nothing would fail the upload rather than skip it.
           files: ${{ inputs.artifacts && 'dist/*' || '' }}
-          name: ${{ steps.notes.outputs.title }}
+          name: ${{ github.ref_name }}
           # A tag with a hyphen (v1.2.3-rc1) is a pre-release: never `latest`.
           prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
