@@ -175,8 +175,11 @@ substituting the version and the per-platform checksums it reads back out of
 that release's own `SHA256SUMS` — so a formula cannot claim a hash the release
 does not have. Set `homebrew: true` and `homebrew-tap: Anastylosis/homebrew-tap`.
 
-The credential is `HOMEBREW_TAP_SSH_KEY`, an org secret holding a **write
-deploy key** on the tap. A deploy key rather than a token because it never
+This job and the AUR one run in the caller's `publish` environment. Keep both
+keys as secrets of that environment and limit it to `v*` tags: as repository or
+org secrets, any workflow on any branch can read them.
+
+The credential is `HOMEBREW_TAP_SSH_KEY`, a **write deploy key** on the tap. A deploy key rather than a token because it never
 expires (nothing to rotate) and reaches exactly one repository; `GITHUB_TOKEN`
 cannot write to another repo at all. Deploy keys are enabled org-wide, which
 they are not by default.

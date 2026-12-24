@@ -145,6 +145,15 @@ on:
         required: false
         type: string
         default: ''
+      publish-environment:
+        description: >-
+          Environment the AUR and Homebrew jobs run in. Keep
+          AUR_SSH_PRIVATE_KEY and HOMEBREW_TAP_SSH_KEY as secrets of this
+          environment and limit it to v* tags, so no other workflow can read
+          them. Repository and organization secrets still work.
+        required: false
+        type: string
+        default: 'publish'
       pre-release-notice:
         description: >-
           Emitted as a `::notice` at the top of the publish job, once the gate
@@ -959,6 +968,7 @@ jobs:
   aur:
     name: Publish to AUR
     runs-on: ubuntu-latest
+    environment: ${{ inputs.publish-environment }}
     timeout-minutes: 15
     # needs.release.result, not the implicit success(): build-native is skipped
     # for non-cgo callers, and a skipped ancestor would skip this job too.
@@ -1015,6 +1025,7 @@ jobs:
   homebrew:
     name: Publish to Homebrew tap
     runs-on: ubuntu-latest
+    environment: ${{ inputs.publish-environment }}
     timeout-minutes: 20
     # needs.release.result, not the implicit success(): build-native is skipped
     # for non-cgo callers, and a skipped ancestor would skip this job too.
