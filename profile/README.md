@@ -18,9 +18,9 @@ file you already have.
 |---|---|
 | [**FSS**](https://github.com/Anastylosis/FSS) | **The metadata itself.** Every scene a studio has published: title, performers, date, description, scraped from the studio's own site, across 1800+ sites and 30+ platforms. |
 | [**Custodian**](https://github.com/Anastylosis/Custodian) | **Identity.** Which files are the same scene, which scene is missing its metadata, and what to do about it, safely. |
-| [**MoanSubs**](https://github.com/Anastylosis/MoanSubs) | **Subtitles someone else already made.** A subtitle database keyed by video fingerprint, so a track reaches your copy even though your file is a different encode under a different name. Self-host the server and its Stash plugin, or point them at the public node on [moansubs.org](https://moansubs.org). |
+| [**MoanSubs**](https://github.com/Anastylosis/MoanSubs) | **Subtitles someone else already made.** A subtitle database keyed by video fingerprint, so a track reaches your copy even though your file is a different encode under a different name. Self-host the server, with its Stash plugin or Cove extension, or point them at the public node on [moansubs.org](https://moansubs.org). |
 | [**MoanDrop**](https://github.com/Anastylosis/MoanDrop) | **The same subtitles, with no Stash in the picture.** Drop a video on the window, or use the CLI, and the subtitle lands next to the file as a sidecar that Plex, Jellyfin, Kodi and VLC all pick up unprompted. |
-| [**Scriptorium**](https://github.com/Anastylosis/Scriptorium) | **Subtitles that don't exist yet.** faster-whisper transcribes, Ollama translates, both on your own hardware. Point it at a folder and leave it alone, or let it take requests from Stash tags. |
+| [**Scriptorium**](https://github.com/Anastylosis/Scriptorium) | **Subtitles that don't exist yet.** faster-whisper transcribes, Ollama translates, both on your own hardware. Point it at a folder and leave it alone, or let it take requests from Stash or Cove tags. |
 | [**Spolia**](https://github.com/Anastylosis/Spolia) | **The material.** Downloads whole albums and archives creator pages from many sites at once, with resume, or only the videos your Stash, Cove or folder does not have yet. Formerly MSD. |
 
 ## Start here
@@ -87,7 +87,7 @@ you run yourself.
 deeply, but a media manager is not a requirement: MoanDrop writes sidecars any
 player reads, Scriptorium is happy watching a folder, and FSS will write JSON
 or NFO and leave the filing to you.
-Custodian, Scriptorium and Spolia also work with
+Custodian, MoanSubs, Scriptorium and Spolia also work with
 [Cove](https://github.com/yourcove/cove). The pieces these tools recover belong
 to your library, not to whichever thing happens to be cataloguing it.
 
