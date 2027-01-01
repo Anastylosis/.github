@@ -5,7 +5,7 @@ platform: linux
 version: ${VERSION}
 maintainer: Anastylosis <noreply@example.test>
 description: Fixture for the shared release workflow
-license: GPL-3.0-only
+license: MIT
 contents:
   - src: dist/selftest
     dst: /usr/bin/selftest

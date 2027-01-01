@@ -261,4 +261,5 @@ Two things worth knowing before adopting it:
 
 ## License
 
-GPL-3.0-only, matching the projects it serves. See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE), so the workflows and templates can be copied freely.
+Versions up to v1.19.0 were GPL-3.0-only.
