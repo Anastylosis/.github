@@ -16,7 +16,7 @@ factored out so a change lands once.
 | `tofu-apply.yml` | applying an OpenTofu config from a workstation | for the repo that owns the state: plan on every push and pull request, apply on manual dispatch |
 | `python-ci.yml` | a Python repo's `ci.yml` | lint · test · informational pip-audit, plus opt-in offline isolation |
 | `go-ci.yml` | a repo's `ci.yml` | test · lint · vulncheck · cross-build, plus opt-in platform, offline-isolation, fuzz, minimum-Go, API-compatibility, tidy and Homebrew formula checks; `vulncheck-fail` makes the vulnerability scan blocking; `test-shards` splits the test job across parallel runners |
-| `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR and Homebrew; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
+| `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR, Homebrew and Scoop; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
 | `docker-publish.yml` | a repo's `docker.yml` **and** the docker job in its `release.yml` | one workflow, `mode: dev` or `mode: release` |
 | `dependency-review.yml` | a repo's `dependency-review.yml` | opt-in; flags a PR introducing a known-vulnerable dependency |
 | `server-release.yml` | noticing by chance that Cove, Stash or stash-box has a new release | weekly; runs a client library's live suites against the newest release and keeps one issue open with the outcome |
@@ -199,6 +199,17 @@ The tap has its own CI that runs `brew audit --online`, `brew install` and
 `brew test` on every formula, plus a weekly cron: formulae point at release
 assets, so a deleted or retagged release breaks installs without anything in
 either repository changing.
+
+## Publishing to the Scoop bucket
+
+Scoop is a package manager for Windows. With `scoop: true`, `go-release.yml` renders
+`packaging/scoop/<name>.json` into `bucket/` of the same `homebrew-tap` repository, so
+there is one repository and one deploy key for both. The template has two placeholders,
+`__VERSION__` and `__SHA256_WINDOWS_AMD64__`.
+
+Before the push, the job downloads the release's Windows archive and checks that the
+address, the checksum and the program name in the manifest match it. The tap's CI then
+installs every manifest on Windows, also once a week.
 
 ## Stash integration
 

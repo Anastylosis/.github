@@ -36,6 +36,8 @@ jobs:
       # `secrets: inherit` — GITHUB_TOKEN cannot write to another repository.
       homebrew: true
       homebrew-tap: Anastylosis/homebrew-tap
+      # Renders packaging/scoop/fss.json into bucket/ of the same repository.
+      scoop: true
       # Pauses until a reviewer of the `manual-smoke-gate` environment approves,
       # attesting they ran `make smoke` — CI cannot, because Cloudflare blocks
       # GitHub runner IP ranges and Stash is a local service. The docker job
