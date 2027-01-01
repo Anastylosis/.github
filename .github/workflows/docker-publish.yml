@@ -190,6 +190,43 @@ jobs:
             echo "ARGS_EOF"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Set up Go for the licences
+        if: inputs.go-version-build-arg
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: ${{ inputs.go-mod-path }}
+          cache: false
+
+      - name: Fetch the licence collector
+        if: inputs.go-version-build-arg
+        uses: actions/checkout@v7.0.1
+        with:
+          # This workflow's own repository and commit, not the caller's.
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+          sparse-checkout: actions/licenses
+          path: .licenses
+
+      - name: Collect licences
+        # THIRD_PARTY_LICENSES.txt lands beside the Dockerfile's sources, to
+        # be copied into the image:
+        #   COPY LICENSE THIRD_PARTY_LICENSES.tx[t] /usr/share/doc/<name>/
+        # The brackets let a local build, which has no such file, pass.
+        if: inputs.go-version-build-arg
+        env:
+          MAIN_PACKAGE: ./...
+          PLATFORMS: ${{ inputs.platforms }}
+          CONTEXT: ${{ inputs.context }}
+          GO_MOD_PATH: ${{ inputs.go-mod-path }}
+          CGO_ENABLED: '0'
+        run: |
+          mv .licenses "$RUNNER_TEMP/licenses"
+          out="$(realpath "$CONTEXT")"
+          own="$(realpath LICENSE)"
+          cd "$(dirname "$GO_MOD_PATH")"
+          PLATFORMS="${PLATFORMS//,/ }" OWN_LICENSE="$own" python3 "$RUNNER_TEMP/licenses/actions/licenses/licenses.py" "$out"
+
       - name: Build and push
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

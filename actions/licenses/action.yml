@@ -1,0 +1,40 @@
+name: Collect licences
+description: >-
+  Writes LICENSE and THIRD_PARTY_LICENSES.txt, the licences a Go program has to
+  come with, to a folder. go-release.yml and docker-publish.yml do this by
+  themselves; this is for bundles a repository packs on its own. Needs Go.
+inputs:
+  main-package:
+    description: Package that is built, relative to working-directory.
+    required: true
+  platforms:
+    description: Space-separated GOOS/GOARCH pairs it is built for.
+    required: true
+  output:
+    description: Folder for the two files, relative to working-directory.
+    default: licenses
+  working-directory:
+    description: The module's folder.
+    default: .
+  license:
+    description: The project's own licence, relative to working-directory.
+    default: LICENSE
+  extra-dirs:
+    description: Space-separated folders of other bundled code, such as npm packages.
+    default: ''
+  cgo:
+    description: '"1" if it is built with cgo.'
+    default: '0'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MAIN_PACKAGE: ${{ inputs.main-package }}
+        PLATFORMS: ${{ inputs.platforms }}
+        OUTPUT: ${{ inputs.output }}
+        OWN_LICENSE: ${{ inputs.license }}
+        EXTRA_DIRS: ${{ inputs.extra-dirs }}
+        CGO_ENABLED: ${{ inputs.cgo }}
+      run: python3 "$GITHUB_ACTION_PATH/licenses.py" "$OUTPUT"

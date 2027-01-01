@@ -126,7 +126,8 @@ change — the exact problem this repository exists to remove.
 ## Testing a change here
 
 `go-selftest.yml` runs `go-ci.yml` and `go-release.yml` from the current commit
-against the programs in `selftest/`: one plain, one cgo. The releases use
+against the programs in `selftest/`: one plain, one cgo. It also collects
+Spolia's licences, as the two have no dependencies. The releases use
 `dry-run: true`, which builds and packages but publishes nothing. **Move `v1`
 only once it is green.** The root `go.mod` and `nfpm.yaml` exist for it alone;
 the reusable workflows expect both at a repository's root.
@@ -166,6 +167,19 @@ without touching the issues, run the workflow by hand with a version.
 
 GitHub switches scheduled workflows off in a public repository after 60 days
 without activity. The Actions tab turns them on again.
+
+## Licences in what a release ships
+
+`go-release.yml` puts two files into every archive: the repo's `LICENSE`, and
+`THIRD_PARTY_LICENSES.txt` with the licences of Go, of every module in the
+binary and of embedded files that have one beside them. A module without a
+licence file stops the release. `actions/licenses` makes both files. What
+each repo adds itself:
+- **`nfpm.yaml`** packages `dist/LICENSE` and `dist/THIRD_PARTY_LICENSES.txt`.
+- **A `Dockerfile`** copies them; `docker-publish.yml` generates the second for
+  Go images, and the brackets let a local build pass without it:
+  `COPY LICENSE THIRD_PARTY_LICENSES.tx[t] /usr/share/doc/<name>/`
+- **Bundles a repo packs itself** use `Anastylosis/.github/actions/licenses@v1`.
 
 ## Publishing to the Homebrew tap
 

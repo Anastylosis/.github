@@ -14,6 +14,7 @@ on:
       - '.github/workflows/go-release.yml'
       - '.github/workflows/go-selftest.yml'
       - 'selftest/**'
+      - 'actions/**'
       - 'go.mod'
       - 'nfpm.yaml'
   pull_request:
@@ -22,6 +23,7 @@ on:
       - '.github/workflows/go-release.yml'
       - '.github/workflows/go-selftest.yml'
       - 'selftest/**'
+      - 'actions/**'
       - 'go.mod'
       - 'nfpm.yaml'
   workflow_dispatch:
@@ -83,6 +85,38 @@ jobs:
       native-artifacts: true
       cgo: true
       platforms: linux/amd64 darwin/arm64 windows/amd64
+
+  licenses:
+    name: Licences of a program with dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: Anastylosis/Spolia
+          path: spolia
+
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: spolia/go.mod
+          cache: false
+
+      - uses: ./actions/licenses
+        with:
+          working-directory: spolia
+          main-package: ./cmd/spolia
+          platforms: linux/amd64 windows/amd64
+          output: ../out
+
+      - name: Verify
+        run: |
+          cmp out/LICENSE spolia/LICENSE
+          # The last is in the Windows build alone.
+          for want in 'Go 1' github.com/spf13/cobra github.com/inconshreveable/mousetrap; do
+            grep -q "^==== $want" out/THIRD_PARTY_LICENSES.txt || { echo "::error::no licence of $want"; exit 1; }
+          done
 
   verify:
     name: Check the built artifacts
