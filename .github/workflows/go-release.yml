@@ -246,6 +246,25 @@ on:
         type: string
         default: ''
 
+      scoop:
+        description: >-
+          Render the repo's packaging/scoop/<manifest>.json template into
+          bucket/ of the repository named by scoop-bucket, for Windows. Uses
+          HOMEBREW_TAP_SSH_KEY: the tap holds the bucket too.
+        required: false
+        type: boolean
+        default: false
+      scoop-bucket:
+        description: 'owner/repo that holds the bucket.'
+        required: false
+        type: string
+        default: Anastylosis/homebrew-tap
+      scoop-manifest:
+        description: 'Manifest name without .json. Defaults to binary-name.'
+        required: false
+        type: string
+        default: ''
+
     secrets:
       RELEASE_SIGNING_KEY:
         description: >-
@@ -1151,4 +1170,101 @@ jobs:
             sleep $(( attempt * 5 ))
           done
           echo "::error::could not push the formula after 3 attempts"
+          exit 1
+
+  scoop:
+    name: Publish to Scoop bucket
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.publish-environment }}
+    timeout-minutes: 15
+    # Same condition and the same reasons as the homebrew job.
+    if: ${{ !cancelled() && needs.release.result == 'success' && inputs.scoop && !contains(github.ref_name, '-') }}
+    needs: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Render the manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BINARY_NAME: ${{ inputs.binary-name }}
+          MANIFEST: ${{ inputs.scoop-manifest || inputs.binary-name }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          template="packaging/scoop/${MANIFEST}.json"
+          test -f "$template" || { echo "::error::missing $template"; exit 1; }
+
+          archive="${BINARY_NAME}-v${VERSION}-windows-amd64.zip"
+          gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS --pattern "$archive" --dir dist
+          hash="$(awk -v f="$archive" '$2 == f { print $1 }' dist/SHA256SUMS)"
+          test -n "$hash" || { echo "::error::no checksum for ${archive} in SHA256SUMS"; exit 1; }
+
+          sed -e "s/__VERSION__/${VERSION}/g" \
+              -e "s/__SHA256_WINDOWS_AMD64__/${hash}/g" "$template" > manifest.json
+          if grep -n "__[A-Z0-9_]*__" manifest.json; then
+            echo "::error::unsubstituted placeholder left in the manifest"; exit 1
+          fi
+
+      - name: Check the manifest
+        env:
+          BINARY_NAME: ${{ inputs.binary-name }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          archive="${BINARY_NAME}-v${VERSION}-windows-amd64.zip"
+          want="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${archive}"
+          url="$(jq -er '.architecture."64bit".url' manifest.json)"
+          hash="$(jq -er '.architecture."64bit".hash' manifest.json)"
+          bin="$(jq -er '.bin | strings' manifest.json)"
+          test "$url" = "$want" || { echo "::error::the url is ${url}, not ${want}"; exit 1; }
+          echo "${hash}  dist/${archive}" | sha256sum -c -
+          # Scoop makes a shim for this file, so it has to be in the archive.
+          files="$(unzip -Z1 "dist/${archive}")"
+          grep -Fxq "$bin" <<< "$files" || {
+            echo "::error::${bin} is not in ${archive}"; exit 1; }
+
+      - name: Push to the bucket
+        env:
+          BUCKET: ${{ inputs.scoop-bucket }}
+          MANIFEST: ${{ inputs.scoop-manifest || inputs.binary-name }}
+          TAP_SSH_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$TAP_SSH_KEY" || { echo "::error::HOMEBREW_TAP_SSH_KEY is required"; exit 1; }
+
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$TAP_SSH_KEY" > ~/.ssh/tap_key
+          chmod 600 ~/.ssh/tap_key
+          ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i ~/.ssh/tap_key"
+
+          git clone --depth 1 "git@github.com:${BUCKET}.git" tap
+          mkdir -p tap/bucket
+          cp manifest.json "tap/bucket/${MANIFEST}.json"
+
+          cd tap
+          git add "bucket/${MANIFEST}.json"
+          if git diff --cached --quiet; then
+            echo "Manifest already current; nothing to push."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "scoop: ${MANIFEST} ${GITHUB_REF#refs/tags/}"
+
+          # The homebrew job of this release pushes to the same repository at
+          # about the same time, so expect to lose the race once.
+          for attempt in 1 2 3 4; do
+            if git push; then
+              exit 0
+            fi
+            echo "push rejected (attempt ${attempt}); rebasing on the bucket"
+            git pull --rebase --autostash origin HEAD || {
+              echo "::error::could not rebase onto the bucket"; exit 1; }
+            sleep $(( attempt * 5 ))
+          done
+          echo "::error::could not push the manifest after 4 attempts"
           exit 1
