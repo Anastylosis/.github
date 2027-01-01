@@ -53,9 +53,7 @@ scoop install anastylosis/fss
 
 Windows is a supported platform: the full test suite runs on `windows-latest` in
 CI, not just a cross-compile. To install by hand, there is a PowerShell walkthrough in
-[FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md#windows-powershell). One
-thing to know: the lock that stops two scrapes of the same studio colliding
-is a no-op there, so do not run overlapping scrapes of the same URL.
+[FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md#windows-powershell).
 
 ## Building on them
 
