@@ -31,6 +31,15 @@ tar xzf "release-binaries/selftest-$v-linux-amd64.tar.gz" -C "$tmp/plain"
 tar xzf "release-binaries-linux-amd64/selftest-$v-linux-amd64.tar.gz" -C "$tmp/cgo"
 dpkg-deb -x release-binaries/*_amd64.deb "$tmp/deb"
 
+unzip -q "release-binaries-windows-amd64/selftest-$v-windows-amd64.zip" -d "$tmp/win"
+unzip -q "release-binaries/selftest-$v-windows-amd64.zip" -d "$tmp/win-cross"
+
+for d in "$tmp/plain" "$tmp/cgo" "$tmp/win" "$tmp/win-cross" "$tmp/deb/usr/share/doc/selftest"; do
+  need "$d/LICENSE"
+  grep -q '^==== Go 1' "$d/THIRD_PARTY_LICENSES.txt" || { echo "::error::no Go licence in $d"; exit 1; }
+done
+[ -z "$(find . -name '*LICENSE*')" ] || { echo "::error::the licences would be release assets"; exit 1; }
+
 says "$tmp/plain/selftest" "hello plain" "$v" release
 says "$tmp/deb/usr/bin/selftest" "hello plain" "$v" deb
 says "$tmp/cgo/selftest" "cgo 42" "$v"

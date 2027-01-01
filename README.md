@@ -16,7 +16,7 @@ factored out so a change lands once.
 | `tofu-apply.yml` | applying an OpenTofu config from a workstation | for the repo that owns the state: plan on every push and pull request, apply on manual dispatch |
 | `python-ci.yml` | a Python repo's `ci.yml` | lint · test · informational pip-audit, plus opt-in offline isolation |
 | `go-ci.yml` | a repo's `ci.yml` | test · lint · vulncheck · cross-build, plus opt-in platform, offline-isolation, fuzz, minimum-Go, API-compatibility, tidy and Homebrew formula checks; `vulncheck-fail` makes the vulnerability scan blocking; `test-shards` splits the test job across parallel runners |
-| `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR, Homebrew and Scoop; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
+| `go-release.yml` | a repo's `release.yml` | build · SHA256SUMS · attestation · changelog · GitHub release, plus opt-in nfpm, AUR, Homebrew and Scoop; every archive carries `LICENSE` and a generated `THIRD_PARTY_LICENSES.txt`; `ci-workflow` skips the test re-run when CI already passed on the tagged commit |
 | `docker-publish.yml` | a repo's `docker.yml` **and** the docker job in its `release.yml` | one workflow, `mode: dev` or `mode: release` |
 | `dependency-review.yml` | a repo's `dependency-review.yml` | opt-in; flags a PR introducing a known-vulnerable dependency |
 | `server-release.yml` | noticing by chance that Cove, Stash or stash-box has a new release | weekly; runs a client library's live suites against the newest release and keeps one issue open with the outcome |

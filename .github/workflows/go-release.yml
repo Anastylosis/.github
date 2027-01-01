@@ -110,6 +110,7 @@ on:
       nfpm:
         description: >-
           Build .deb and .rpm from the repo's nfpm.yaml (linux amd64 + arm64).
+          It should package dist/LICENSE and dist/THIRD_PARTY_LICENSES.txt too.
         required: false
         type: boolean
         default: false
@@ -286,8 +287,104 @@ env:
   RELEASE_TAG: ${{ inputs.dry-run && 'v0.0.0-dryrun' || github.ref_name }}
 
 jobs:
+  licenses:
+    name: Collect licences
+    if: inputs.artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Collect licences
+        # One list for all platforms: LICENSE is the project's own, and
+        # THIRD_PARTY_LICENSES.txt has those of everything its binaries
+        # contain, which most of them require to come along.
+        shell: python
+        env:
+          MAIN_PACKAGE: ${{ inputs.main-package }}
+          PLATFORMS: ${{ inputs.platforms }}
+          CGO_ENABLED: ${{ inputs.native-artifacts && inputs.cgo && '1' || '0' }}
+        run: |
+          import json, os, pathlib, re, shutil, subprocess, sys
+
+          NAMES = re.compile(r"(licen[cs]e|copying|notice|unlicense|ofl)", re.I)
+
+          def go(*args, **env):
+              return subprocess.run(["go", *args], env={**os.environ, **env}, check=True,
+                                    stdout=subprocess.PIPE, text=True).stdout
+
+          def licences(directory):
+              return {f for f in directory.iterdir()
+                      if f.is_file() and f.suffix != ".go" and NAMES.match(f.name)}
+
+          modules = {}  # (path, version) -> (root, licence files)
+          for platform in os.environ["PLATFORMS"].split():
+              goos, goarch = platform.split("/")
+              out, at = go("list", "-deps", "-json=Dir,Module,EmbedFiles",
+                           os.environ["MAIN_PACKAGE"], GOOS=goos, GOARCH=goarch), 0
+              while out[at:].strip():
+                  package, end = json.JSONDecoder().raw_decode(out[at:].lstrip())
+                  at = len(out) - len(out[at:].lstrip()) + end
+                  module = package.get("Module")
+                  if not module:
+                      continue
+                  root, where = pathlib.Path(module["Dir"]), pathlib.Path(package["Dir"])
+                  files = modules.setdefault((module["Path"], module.get("Version", "")), (root, set()))[1]
+                  # Embedded fonts and scripts have theirs beside them.
+                  for directory in {where, *((where / f).parent for f in package.get("EmbedFiles", []))}:
+                      while directory != root.parent:
+                          files |= licences(directory)
+                          directory = directory.parent
+
+          own = pathlib.Path("LICENSE")
+          if not own.is_file():
+              sys.exit("::error::the repository has no LICENSE")
+          goroot = pathlib.Path(go("env", "GOROOT").strip())
+          text = ["Software by others in this program, and its licences.\n"]
+          def add(title, root, files):
+              text.append(f"\n==== {title}\n")
+              for f in sorted(files):
+                  text.append(f"\n---- {f.relative_to(root).as_posix()}\n\n{f.read_text('utf-8', 'replace').strip()}\n")
+          add(f"Go {go('env', 'GOVERSION').strip().removeprefix('go')}", goroot, [goroot / "LICENSE"])
+          missing = []
+          for (path, version), (root, files) in sorted(modules.items()):
+              if not version:  # the project itself
+                  files.discard(root / "LICENSE")
+                  if not files:
+                      continue
+              elif not files:
+                  missing.append(path)
+              add(f"{path} {version}".strip(), root, files)
+          if missing:
+              sys.exit(f"::error::no licence file in {', '.join(missing)}")
+
+          dist = pathlib.Path("licenses")
+          dist.mkdir()
+          shutil.copy(own, dist)
+          (dist / "THIRD_PARTY_LICENSES.txt").write_text("".join(text), "utf-8")
+          print(f"{len(modules)} modules")
+
+      - name: Upload licences
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          # Not release-binaries*: these are no release assets of their own.
+          name: licenses
+          path: licenses/
+          retention-days: 7
+
   build:
     name: Test and build binaries
+    needs: licenses
+    # Without artifacts there are no licences to wait for.
+    if: >-
+      !cancelled() &&
+      (needs.licenses.result == 'success' || needs.licenses.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -364,6 +461,19 @@ jobs:
         if: steps.ci.outputs.passed != 'true'
         run: go test -race -count=1 -timeout=20m ./...
 
+      - name: Hide dist/ from git
+        if: inputs.artifacts && !inputs.native-artifacts
+        # Go marks a binary built beside untracked files as modified.
+        shell: bash
+        run: echo /dist/ >> .git/info/exclude
+
+      - name: Download licences
+        if: inputs.artifacts && !inputs.native-artifacts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: licenses
+          path: dist/
+
       - name: Build binaries
         if: inputs.artifacts && !inputs.native-artifacts
         # Inputs arrive as env, not spliced into the script body — see the same
@@ -421,9 +531,9 @@ jobs:
 
             cd dist
             if [ "$GOOS" = "windows" ]; then
-              zip "${archive}.zip" "${binary}"
+              zip "${archive}.zip" "${binary}" LICENSE THIRD_PARTY_LICENSES.txt
             else
-              tar czf "${archive}.tar.gz" "${binary}"
+              tar czf "${archive}.tar.gz" "${binary}" LICENSE THIRD_PARTY_LICENSES.txt
             fi
             rm "${binary}"
             cd ..
@@ -482,6 +592,10 @@ jobs:
             done
             rm "dist/${NAME}"
           done
+
+      - name: Leave the licences out of the release assets
+        if: inputs.artifacts && !inputs.native-artifacts
+        run: rm dist/LICENSE dist/THIRD_PARTY_LICENSES.txt
 
       - name: Upload release artifacts
         # Under native-artifacts everything — binaries and nfpm packages —
@@ -560,7 +674,7 @@ jobs:
 
   build-native:
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }} (native)
-    needs: native-plan
+    needs: [native-plan, licenses]
     if: inputs.artifacts && inputs.native-artifacts
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -610,6 +724,17 @@ jobs:
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go-cache.outputs.version }}-plain-${{ hashFiles('**/go.sum') }}
           restore-keys: |
             go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go-cache.outputs.version }}-plain-
+
+      - name: Hide dist/ from git
+        # Go marks a binary built beside untracked files as modified.
+        shell: bash
+        run: echo /dist/ >> .git/info/exclude
+
+      - name: Download licences
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: licenses
+          path: dist/
 
       - name: Build and package
         # Same archive naming, packaging convention and version stamping as
@@ -692,14 +817,14 @@ jobs:
             # Git Bash on the windows runners ships no Info-ZIP zip; 7-Zip
             # is preinstalled and produces a standard zip.
             if command -v zip >/dev/null 2>&1; then
-              zip "${archive}.zip" "${binary}"
+              zip "${archive}.zip" "${binary}" LICENSE THIRD_PARTY_LICENSES.txt
             else
-              7z a "${archive}.zip" "${binary}" >/dev/null
+              7z a "${archive}.zip" "${binary}" LICENSE THIRD_PARTY_LICENSES.txt >/dev/null
             fi
           else
-            tar czf "${archive}.tar.gz" "${binary}"
+            tar czf "${archive}.tar.gz" "${binary}" LICENSE THIRD_PARTY_LICENSES.txt
           fi
-          rm "${binary}"
+          rm "${binary}" LICENSE THIRD_PARTY_LICENSES.txt
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v7.0.2

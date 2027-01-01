@@ -9,3 +9,7 @@ license: MIT
 contents:
   - src: dist/selftest
     dst: /usr/bin/selftest
+  - src: dist/LICENSE
+    dst: /usr/share/doc/selftest/LICENSE
+  - src: dist/THIRD_PARTY_LICENSES.txt
+    dst: /usr/share/doc/selftest/THIRD_PARTY_LICENSES.txt
