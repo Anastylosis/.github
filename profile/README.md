@@ -16,8 +16,9 @@ file you already have.
 
 | Project | The piece it recovers |
 |---|---|
-| [**FSS**](https://github.com/Anastylosis/FSS) | **The metadata itself.** Every scene a studio has published: title, performers, date, description, scraped from the studio's own site, across 1800+ sites and 30+ platforms. |
+| [**FSS**](https://github.com/Anastylosis/FSS) | **The metadata itself.** Every scene a studio has published: title, performers, date, description, scraped from the studio's own site, across 2000+ sites. |
 | [**Custodian**](https://github.com/Anastylosis/Custodian) | **Identity.** Which files are the same scene, which scene is missing its metadata, and what to do about it, safely. |
+| [**Apograph**](https://github.com/Anastylosis/Apograph) | **The clean copy.** Moves the performers and studios you want to keep from a catch-all library to a curated one: renamed, metadata carried across, every copy checked before the original is set aside. No release yet; build it from source. |
 | [**MoanSubs**](https://github.com/Anastylosis/MoanSubs) | **Subtitles someone else already made.** A subtitle database keyed by video fingerprint, so a track reaches your copy even though your file is a different encode under a different name. Self-host the server, with its Stash plugin or Cove extension, or point them at the public node on [moansubs.org](https://moansubs.org). |
 | [**MoanDrop**](https://github.com/Anastylosis/MoanDrop) | **The same subtitles, with no Stash in the picture.** Drop a video on the window, or use the CLI, and the subtitle lands next to the file as a sidecar that Plex, Jellyfin, Kodi and VLC all pick up unprompted. |
 | [**Scriptorium**](https://github.com/Anastylosis/Scriptorium) | **Subtitles that don't exist yet.** faster-whisper transcribes, Ollama translates, both on your own hardware. Point it at a folder and leave it alone, or let it take requests from Stash or Cove tags. |
@@ -41,13 +42,13 @@ The `.deb` and `.rpm` are on the
 [releases page](https://github.com/Anastylosis/FSS/releases/latest), alongside
 a multi-arch Docker image and plain binaries for Linux, macOS and Windows.
 Full instructions, including checksum and attestation verification, are in
-[FSS's README](https://github.com/Anastylosis/FSS#install).
+[FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md).
 
 **Windows** gets no package manager, but it is a supported platform: the full
 test suite runs on `windows-latest` in CI, not just a cross-compile. Grab
 `fss-<version>-windows-amd64.zip`, extract `fss.exe`, and put it on your
 `PATH`; there is a PowerShell walkthrough in
-[FSS's README](https://github.com/Anastylosis/FSS#windows-powershell). One
+[FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md#windows-powershell). One
 thing to know: the lock that stops two scrapes of the same studio colliding
 is a no-op there, so do not run overlapping scrapes of the same URL.
 
@@ -87,8 +88,8 @@ you run yourself.
 deeply, but a media manager is not a requirement: MoanDrop writes sidecars any
 player reads, Scriptorium is happy watching a folder, and FSS will write JSON
 or NFO and leave the filing to you.
-Custodian, MoanSubs, Scriptorium and Spolia also work with
-[Cove](https://github.com/yourcove/cove). The pieces these tools recover belong
+Apograph, Custodian, FSS, MoanSubs, Scriptorium and Spolia also work with
+[Cove](https://yourcove.net). The pieces these tools recover belong
 to your library, not to whichever thing happens to be cataloguing it.
 
 ---
