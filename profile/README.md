@@ -44,10 +44,15 @@ a multi-arch Docker image and plain binaries for Linux, macOS and Windows.
 Full instructions, including checksum and attestation verification, are in
 [FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md).
 
-**Windows** gets no package manager, but it is a supported platform: the full
-test suite runs on `windows-latest` in CI, not just a cross-compile. Grab
-`fss-<version>-windows-amd64.zip`, extract `fss.exe`, and put it on your
-`PATH`; there is a PowerShell walkthrough in
+On **Windows**, with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add anastylosis https://github.com/Anastylosis/homebrew-tap
+scoop install anastylosis/fss
+```
+
+Windows is a supported platform: the full test suite runs on `windows-latest` in
+CI, not just a cross-compile. To install by hand, there is a PowerShell walkthrough in
 [FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md#windows-powershell). One
 thing to know: the lock that stops two scrapes of the same studio colliding
 is a no-op there, so do not run overlapping scrapes of the same URL.
@@ -95,4 +100,4 @@ to your library, not to whichever thing happens to be cataloguing it.
 ---
 
 Shared CI/CD lives in [`.github`](https://github.com/Anastylosis/.github); the
-Homebrew formulae in [`homebrew-tap`](https://github.com/Anastylosis/homebrew-tap).
+Homebrew formulae and Scoop manifests in [`homebrew-tap`](https://github.com/Anastylosis/homebrew-tap).
