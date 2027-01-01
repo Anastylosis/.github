@@ -78,7 +78,7 @@ on:
         type: string
         default: '.'
       tofu-version:
-        description: 'Pinned. Dependabot does not see input defaults: bump by hand, together with tofu-ci.yml.'
+        description: 'Pinned. Dependabot does not see input defaults: bump by hand, together with tofu-ci.yml and the workspace in Scalr: when they differ, an apply succeeds without saving the state.'
         required: false
         type: string
         default: '1.13.13'
