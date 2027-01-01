@@ -146,7 +146,8 @@ Neither covers the publish steps (signing, attestation, AUR, tap push). `docker-
    annotated tag (`v1.2.3: a few words`, then the text). Those few words open
    the text in bold; the title is only the tag. A line such as `Fixed:`
    becomes a heading, wrapped lines are joined, as GitHub would show each
-   break, and files of the repository are linked at the tag.
+   break, and files of the repository are linked at the tag. `Co-authored-by:`
+   lines at the end of the message stay in the tag.
 2. **Install**: the `install-instructions` input, `{{version}}` being the
    version without its `v`.
 3. Folded away: the commits, and how to verify a download and the image.

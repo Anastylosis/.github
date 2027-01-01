@@ -51,12 +51,16 @@ git commit -q --allow-empty -m "second"
 git tag -a v0.2.0 -m "v0.2.0: works again" -m "Fixed:
 - a list that is
   wrapped, see docs/guide.md
-- \`docs/guide.md\` as code"
+- \`docs/guide.md\` as code
+
+Co-Authored-By: Somebody <somebody@example.test>
+Co-authored-by: Else <else@example.test>"
 assemble . v0.2.0 true ghcr.io/x/tool 'docker pull ghcr.io/x/tool:{{version}}'
 opens "**works again**"
 has "### Fixed"
 has "- a list that is wrapped, see [docs/guide.md](https://github.com/Anastylosis/tool/blob/v0.2.0/docs/guide.md)"
 has '- `docs/guide.md` as code'
+lacks "example.test"
 has "docker pull ghcr.io/x/tool:0.2.0"
 has "<summary>1 commit</summary>"
 has "tool-v0.2.0-linux-amd64.tar.gz"

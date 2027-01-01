@@ -934,7 +934,9 @@ jobs:
               # Subject and body, as contents has the signature too.
               field = lambda f: git("for-each-ref", f"refs/tags/{tag}", f"--format=%(contents:{f})")
               subject = field("subject")
-              return (subject[len(tag):] if subject.startswith(tag) else subject), field("body")
+              # Who helped write it stays in the tag.
+              body = re.sub(r"(?:(?:^|\n)[ \t]*Co-authored-by:[^\n]*)+\s*\Z", "", field("body"), flags=re.I)
+              return (subject[len(tag):] if subject.startswith(tag) else subject), body
 
           # GitHub shows a line break in release notes as one, so text wrapped
           # at 80 columns has to be joined again.
