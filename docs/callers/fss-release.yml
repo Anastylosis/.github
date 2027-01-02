@@ -92,10 +92,10 @@ jobs:
         yay -S fss
 
         # Debian / Ubuntu
-        sudo dpkg -i fss_*_amd64.deb
+        sudo apt install fss
 
         # Fedora / RHEL
-        sudo rpm -i fss-*.x86_64.rpm
+        sudo dnf install fss
         ```
 
         Or build from source:
