@@ -31,17 +31,18 @@ works against a library you already have.
 
 ```sh
 yay -S fss                          # Arch
-sudo apt install fss                # Debian, Ubuntu: add our repository first
-sudo dnf install fss                # Fedora, RHEL: the same
+sudo apt install ./fss_*_amd64.deb  # Debian, Ubuntu
+sudo dnf install ./fss-*.x86_64.rpm # Fedora, RHEL
 brew install anastylosis/tap/fss    # Homebrew, on Linux or macOS
 
 fss scrape https://example.com/studio/some-studio
 ```
 
-[packages.anastylosis.org](https://packages.anastylosis.org) shows how to add the
-repository for apt and dnf. There is also a multi-arch Docker image, and plain binaries for
-Linux, macOS and Windows are on the
-[releases page](https://github.com/Anastylosis/FSS/releases/latest).
+The `.deb` and `.rpm` are on the
+[releases page](https://github.com/Anastylosis/FSS/releases/latest), alongside
+a multi-arch Docker image and plain binaries for Linux, macOS and Windows. To get them
+with `apt upgrade` or `dnf upgrade` instead, there is
+[a repository you can add](https://packages.anastylosis.org).
 Full instructions, including checksum and attestation verification, are in
 [FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md).
 
