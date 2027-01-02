@@ -31,23 +31,24 @@ works against a library you already have.
 
 ```sh
 yay -S fss                          # Arch
-sudo dpkg -i fss_*_amd64.deb        # Debian, Ubuntu
-sudo rpm -i fss-*.x86_64.rpm        # Fedora, RHEL
+sudo apt install fss                # Debian, Ubuntu: add our repository first
+sudo dnf install fss                # Fedora, RHEL: the same
 brew install anastylosis/tap/fss    # Homebrew, on Linux or macOS
 
 fss scrape https://example.com/studio/some-studio
 ```
 
-The `.deb` and `.rpm` are on the
-[releases page](https://github.com/Anastylosis/FSS/releases/latest), alongside
-a multi-arch Docker image and plain binaries for Linux, macOS and Windows.
+[packages.anastylosis.org](https://packages.anastylosis.org) shows how to add the
+repository for apt and dnf. There is also a multi-arch Docker image, and plain binaries for
+Linux, macOS and Windows are on the
+[releases page](https://github.com/Anastylosis/FSS/releases/latest).
 Full instructions, including checksum and attestation verification, are in
 [FSS's install guide](https://github.com/Anastylosis/FSS/blob/master/docs/install.md).
 
 On **Windows**, with [Scoop](https://scoop.sh):
 
 ```powershell
-scoop bucket add anastylosis https://github.com/Anastylosis/homebrew-tap
+scoop bucket add anastylosis https://github.com/Anastylosis/packages
 scoop install anastylosis/fss
 ```
 
@@ -98,4 +99,5 @@ to your library, not to whichever thing happens to be cataloguing it.
 ---
 
 Shared CI/CD lives in [`.github`](https://github.com/Anastylosis/.github); the
-Homebrew formulae and Scoop manifests in [`homebrew-tap`](https://github.com/Anastylosis/homebrew-tap).
+Homebrew formulae in [`homebrew-tap`](https://github.com/Anastylosis/homebrew-tap); the apt and
+rpm repositories and the Scoop manifests in [`packages`](https://github.com/Anastylosis/packages).
