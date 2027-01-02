@@ -50,8 +50,8 @@ Three things that bite:
 - **The path is doubled.** Reusable workflows must live in `.github/workflows/`
   of the repository that hosts them, and this repository is named `.github` —
   hence `Anastylosis/.github/.github/workflows/…`. Not a typo.
-- **`secrets: inherit` is required** for anything using `AUR_SSH_PRIVATE_KEY`
-  or `HOMEBREW_TAP_SSH_KEY`. Reusable workflows receive no secrets by default.
+- **`secrets: inherit` is required** for anything using `AUR_SSH_PRIVATE_KEY`,
+  `HOMEBREW_TAP_SSH_KEY` or `PACKAGES_SSH_KEY`. Reusable workflows receive no secrets by default.
   Codecov needs no secret at all — it authenticates with an OIDC token, which
   is why the CI callers grant `id-token: write`.
 - **Permissions are capped by the caller, and a shortfall is fatal.** The
@@ -218,13 +218,17 @@ either repository changing.
 ## Publishing to the Scoop bucket
 
 Scoop is a package manager for Windows. With `scoop: true`, `go-release.yml` renders
-`packaging/scoop/<name>.json` into `bucket/` of the same `homebrew-tap` repository, so
-there is one repository and one deploy key for both. The template has two placeholders,
-`__VERSION__` and `__SHA256_WINDOWS_AMD64__`.
+`packaging/scoop/<name>.json` into `bucket/` of
+[`packages`](https://github.com/Anastylosis/packages). The credential is `PACKAGES_SSH_KEY`, a
+write deploy key on that repository. The template has two placeholders, `__VERSION__` and
+`__SHA256_WINDOWS_AMD64__`.
 
 Before the push, the job downloads the release's Windows archive and checks that the
-address, the checksum and the program name in the manifest match it. The tap's CI then
+address, the checksum and the program name in the manifest match it. The CI of `packages` then
 installs every manifest on Windows, also once a week.
+
+The same push makes `packages` publish the release's `.deb` and `.rpm` files to our apt and rpm
+repositories. A new program also needs a line in its `apps.txt`.
 
 ## Stash integration
 

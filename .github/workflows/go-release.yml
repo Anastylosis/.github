@@ -149,7 +149,7 @@ on:
       publish-environment:
         description: >-
           Environment the AUR and Homebrew jobs run in. Keep
-          AUR_SSH_PRIVATE_KEY and HOMEBREW_TAP_SSH_KEY as secrets of this
+          AUR_SSH_PRIVATE_KEY, HOMEBREW_TAP_SSH_KEY and PACKAGES_SSH_KEY as secrets of this
           environment and limit it to v* tags, so no other workflow can read
           them. Repository and organization secrets still work.
         required: false
@@ -250,8 +250,10 @@ on:
       scoop:
         description: >-
           Render the repo's packaging/scoop/<manifest>.json template into
-          bucket/ of the repository named by scoop-bucket, for Windows. Uses
-          HOMEBREW_TAP_SSH_KEY: the tap holds the bucket too.
+          bucket/ of the repository named by scoop-bucket, for Windows. Needs
+          PACKAGES_SSH_KEY, a deploy key with write access on that repository.
+          In Anastylosis/packages the push also publishes the .deb and .rpm of
+          this release to the apt and rpm repositories.
         required: false
         type: boolean
         default: false
@@ -259,7 +261,7 @@ on:
         description: 'owner/repo that holds the bucket.'
         required: false
         type: string
-        default: Anastylosis/homebrew-tap
+        default: Anastylosis/packages
       scoop-manifest:
         description: 'Manifest name without .json. Defaults to binary-name.'
         required: false
@@ -278,6 +280,8 @@ on:
       AUR_SSH_PRIVATE_KEY:
         required: false
       HOMEBREW_TAP_SSH_KEY:
+        required: false
+      PACKAGES_SSH_KEY:
         required: false
 
 permissions:
@@ -1308,22 +1312,22 @@ jobs:
         env:
           BUCKET: ${{ inputs.scoop-bucket }}
           MANIFEST: ${{ inputs.scoop-manifest || inputs.binary-name }}
-          TAP_SSH_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
+          BUCKET_SSH_KEY: ${{ secrets.PACKAGES_SSH_KEY }}
         run: |
           set -euo pipefail
-          test -n "$TAP_SSH_KEY" || { echo "::error::HOMEBREW_TAP_SSH_KEY is required"; exit 1; }
+          test -n "$BUCKET_SSH_KEY" || { echo "::error::PACKAGES_SSH_KEY is required"; exit 1; }
 
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$TAP_SSH_KEY" > ~/.ssh/tap_key
-          chmod 600 ~/.ssh/tap_key
+          printf '%s\n' "$BUCKET_SSH_KEY" > ~/.ssh/bucket_key
+          chmod 600 ~/.ssh/bucket_key
           ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts 2>/dev/null
-          export GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i ~/.ssh/tap_key"
+          export GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i ~/.ssh/bucket_key"
 
-          git clone --depth 1 "git@github.com:${BUCKET}.git" tap
-          mkdir -p tap/bucket
-          cp manifest.json "tap/bucket/${MANIFEST}.json"
+          git clone --depth 1 "git@github.com:${BUCKET}.git" bucket-repo
+          mkdir -p bucket-repo/bucket
+          cp manifest.json "bucket-repo/bucket/${MANIFEST}.json"
 
-          cd tap
+          cd bucket-repo
           git add "bucket/${MANIFEST}.json"
           if git diff --cached --quiet; then
             echo "Manifest already current; nothing to push."
@@ -1333,8 +1337,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "scoop: ${MANIFEST} ${GITHUB_REF#refs/tags/}"
 
-          # The homebrew job of this release pushes to the same repository at
-          # about the same time, so expect to lose the race once.
+          # Another program may release at the same moment.
           for attempt in 1 2 3 4; do
             if git push; then
               exit 0
