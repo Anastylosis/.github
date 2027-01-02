@@ -12,6 +12,9 @@ somewhere, and most of it is still out there.
 These tools go and find those pieces, and rebuild the whole thing around the
 file you already have.
 
+**[anastylosis.org](https://anastylosis.org)** has a page for each tool, with downloads, and
+[all the documentation](https://anastylosis.org/docs/).
+
 ## The tools
 
 | Project | The piece it recovers |
